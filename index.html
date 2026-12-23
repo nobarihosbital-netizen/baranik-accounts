@@ -1664,6 +1664,7 @@ nav.tabs a svg{width:18px;height:18px}
     notes.forEach(function (n, i) {
       h += '<div class="row"><div class="grow"><div class="name" style="font-size:15.5px">' + esc(n.text) + '</div>' +
         '<div class="meta">' + d2s(n.date) + '</div></div>' +
+        '<button class="chip" data-editnote="' + i + '">تعديل</button>' +
         '<button class="chip" data-delnote="' + i + '">حذف</button></div>';
     });
     h += '</div></div>';
@@ -3932,6 +3933,7 @@ nav.tabs a svg{width:18px;height:18px}
       wnotes.forEach(function (x) {
         h += '<div class="row"><div class="grow"><div class="name" style="font-size:15.5px;font-weight:500">' + esc(x.text) + '</div>' +
           '<div class="meta">' + d2s(x.date) + '</div></div>' +
+          '<button class="chip" data-editwnote="' + x.id + '">تعديل</button>' +
           '<button class="chip" data-delwnote="' + x.id + '">حذف</button></div>';
       });
       h += '</div></div>';
@@ -4143,6 +4145,7 @@ nav.tabs a svg{width:18px;height:18px}
       wnotes.forEach(function (x) {
         h += '<div class="row"><div class="grow"><div class="name" style="font-size:15.5px;font-weight:500">' + esc(x.text) + '</div>' +
           '<div class="meta">' + d2s(x.date) + '</div></div>' +
+          '<button class="chip" data-editwnote="' + x.id + '">تعديل</button>' +
           '<button class="chip" data-delwnote="' + x.id + '">حذف</button></div>';
       });
       h += '</div></div>';
@@ -5932,7 +5935,7 @@ nav.tabs a svg{width:18px;height:18px}
   }
 
   document.addEventListener('click', function (e) {
-    var el = e.target.closest ? e.target.closest('[data-href],[data-edit],[data-pick],[data-restore],[data-delnote],#add,#addExp,#addFixedItem,#clearSel,#costPdf,#costXlsx,#dashBackup,#dashRestore,#dashSheetPdf,#dashSheetXlsx,#salesSheetPdf,#salesSheetXlsx,#rawSheetPdf,#rawSheetXlsx,#more,#backStmt,#backStmtFix,#fixQty,#addNote,#editMeta,#wipe,#expXlsx,#hdrXlsx,#expJson,#impXlsx,#impJson,#lockMonth,#unlockMonth,#dlMonth,#dlMonthSaved,#dlMonthPdf,#addWorker,#editWorker,#addAdv,#addExtra,#addDisc,#addRaise,#backLabor,#editCarried,#editFixedCap,#ymEdit,#dlYear,#dlYearPdf,#dlWages,#dlWagesPdf,#dlWorker,#dlWorkerPdf,#dlWorkerSheet,#dlWorkerSheetPdf,#dlAllSheetsPdf,#dlToday,#dlTodayPdf,#rcPdfAll,#rcPdfMonth,#rcAdd,#rcBack,#rcOpenCat,[data-rcopen],#bkCopy,#bkDownload,#bkRestore,#bkPickFile,#stmtPdf,#stmtXlsx,#truckAllPdf,#truckAllXlsx,#expStmtPdf,#expStmtXlsx,[data-preset],[data-group],[data-dayact],#addOt,#addWNote,#addTruckPay,#addTruckAdd,#addExtPay,[data-rcup],[data-rcdown],[data-rcrot],[data-rcdel],[data-day],[data-worker],[data-editworker],[data-salmode],[data-linklabor],[data-deladv],[data-advedit],[data-src],[data-wk],[data-sup2],[data-cust],[data-ptab],[data-editxpay],[data-opt],[data-logo],[data-kind],[data-sup],[data-tap],[data-adv],[data-delwnote],[data-wage],#wagePdf,#wageXlsx,#wageMonth') : null;
+    var el = e.target.closest ? e.target.closest('[data-href],[data-edit],[data-pick],[data-restore],[data-delnote],#add,#addExp,#addFixedItem,#clearSel,#costPdf,#costXlsx,#dashBackup,#dashRestore,#dashSheetPdf,#dashSheetXlsx,#salesSheetPdf,#salesSheetXlsx,#rawSheetPdf,#rawSheetXlsx,#more,#backStmt,#backStmtFix,#fixQty,#addNote,#editMeta,#wipe,#expXlsx,#hdrXlsx,#expJson,#impXlsx,#impJson,#lockMonth,#unlockMonth,#dlMonth,#dlMonthSaved,#dlMonthPdf,#addWorker,#editWorker,#addAdv,#addExtra,#addDisc,#addRaise,#backLabor,#editCarried,#editFixedCap,#ymEdit,#dlYear,#dlYearPdf,#dlWages,#dlWagesPdf,#dlWorker,#dlWorkerPdf,#dlWorkerSheet,#dlWorkerSheetPdf,#dlAllSheetsPdf,#dlToday,#dlTodayPdf,#rcPdfAll,#rcPdfMonth,#rcAdd,#rcBack,#rcOpenCat,[data-rcopen],#bkCopy,#bkDownload,#bkRestore,#bkPickFile,#stmtPdf,#stmtXlsx,#truckAllPdf,#truckAllXlsx,#expStmtPdf,#expStmtXlsx,[data-preset],[data-group],[data-dayact],#addOt,#addWNote,#addTruckPay,#addTruckAdd,#addExtPay,[data-rcup],[data-rcdown],[data-rcrot],[data-rcdel],[data-day],[data-worker],[data-editworker],[data-salmode],[data-linklabor],[data-deladv],[data-advedit],[data-src],[data-wk],[data-sup2],[data-cust],[data-ptab],[data-editxpay],[data-opt],[data-logo],[data-kind],[data-sup],[data-tap],[data-adv],[data-delwnote],[data-editnote],[data-editwnote],[data-wage],#wagePdf,#wageXlsx,#wageMonth') : null;
     if (!el) return;
     if (el.hasAttribute('data-href')) { go(el.getAttribute('data-href').replace('#/', '')); return; }
     if (el.hasAttribute('data-sup')) { ui.sup = el.getAttribute('data-sup'); ui.show = 60; render(); return; }
@@ -6050,6 +6053,24 @@ nav.tabs a svg{width:18px;height:18px}
       var i = Number(el.getAttribute('data-delnote'));
       S.meta.moldNotes.splice(i, 1); save(); render(); return;
     }
+    if (el.hasAttribute('data-editnote')) {
+      var ni = Number(el.getAttribute('data-editnote'));
+      var n0 = (S.meta.moldNotes || [])[ni];
+      if (!n0) return;
+      openSheet('تعديل ملاحظة إسطمبة', [
+        { k: 'date', label: 'التاريخ', type: 'date', value: n0.date || todayISO() },
+        { k: 'text', label: 'الملاحظة', type: 'textarea', value: n0.text || '' }
+      ], {
+        saveLabel: 'حفظ التعديل',
+        onSave: function (v) {
+          if (!String(v.text || '').trim()) { alert('الملاحظة فاضية — اكتب النص الأول.'); return; }
+          n0.date = v.date || n0.date;
+          n0.text = String(v.text).trim();
+          setTimeout(function () { alert('تم حفظ التعديل.'); }, 60);
+        }
+      });
+      return;
+    }
     if (el.id === 'editMeta') { openMeta(); return; }
     if (el.id === 'fixTruckNames') {
       var fixed = 0;
@@ -6124,6 +6145,25 @@ nav.tabs a svg{width:18px;height:18px}
       var wnd = el.getAttribute('data-delwnote');
       S.workerNotes = (S.workerNotes || []).filter(function (x) { return x.id !== wnd; });
       save(); render(); return;
+    }
+    if (el.hasAttribute('data-editwnote')) {
+      var wid = el.getAttribute('data-editwnote');
+      var wn = (S.workerNotes || []).filter(function (x) { return x.id === wid; })[0];
+      if (!wn) return;
+      openSheet('تعديل ملاحظة العامل', [
+        { k: 'date', label: 'التاريخ', type: 'date', value: wn.date || todayISO() },
+        { k: 'text', label: 'الملاحظة', type: 'textarea', value: wn.text || '' }
+      ], {
+        saveLabel: 'حفظ التعديل',
+        onSave: function (v) {
+          if (!String(v.text || '').trim()) { alert('الملاحظة فاضية — اكتب النص الأول.'); return; }
+          wn.date = v.date || wn.date;
+          wn.month = monthOf(wn.date);
+          wn.text = String(v.text).trim();
+          setTimeout(function () { alert('تم حفظ التعديل.'); }, 60);
+        }
+      });
+      return;
     }
     if (el.id === 'rcAdd') { var f = document.getElementById('rcFile'); if (f) f.click(); return; }
     if (el.id === 'rcPdfAll') { rcExportPdf(true); return; }
@@ -9055,7 +9095,7 @@ nav.tabs a svg{width:18px;height:18px}
 
 </script>
 <script>
-window.BARANIK_BUILD='226';
+window.BARANIK_BUILD='227';
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
