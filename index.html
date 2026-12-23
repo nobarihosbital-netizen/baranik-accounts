@@ -4315,6 +4315,95 @@ nav.tabs a svg{width:18px;height:18px}
       ext: extFac, extTotal: B.money(etf)
     };
   }
+  /* ---------- معاملات اليوم وملاحظاته ---------- */
+  function dayTx(dateISO) {
+    var D = dateISO || todayISO();
+    var groups = [];
+    function mk(key, title, color, rows) {
+      var total = 0, paid = 0;
+      rows.forEach(function (r) { total += B.c(r.amount); paid += B.c(r.paid); });
+      groups.push({ key: key, title: title, color: color, rows: rows, total: B.money(total), paid: B.money(paid) });
+    }
+    var sales = [], collect = [];
+    (S.sales || []).forEach(function (r) {
+      if (String(r.date || '').slice(0, 10) !== D) return;
+      var sup = String(r.supplier || '').trim();
+      if (sup === 'تصفيه') return;
+      if (sup === 'تنزيل') {
+        if (B.c(r.paid) !== 0) collect.push({ party: r.customer || '', desc: 'تنزيل — دفعة', amount: r.paid, paid: 0 });
+        return;
+      }
+      sales.push({ party: r.customer || '', desc: (r.desc || '') + (sup && sup !== 'مصنع' ? ' · ' + sup : ''),
+        amount: B.saleTotal(r), paid: r.paid });
+      if (B.c(r.paid) !== 0) collect.push({ party: r.customer || '', desc: 'دفعة على حركة', amount: r.paid, paid: 0 });
+      if (B.c(r.writeOff) !== 0) collect.push({ party: r.customer || '', desc: 'خصم/فصال', amount: r.writeOff, paid: 0 });
+    });
+    mk('sales', 'مبيعات', '#0E3B32', sales);
+    mk('collect', 'تحصيلات ودفعات', '#2E6B57', collect);
+    var raw = [];
+    (S.raw || []).forEach(function (r) {
+      if (String(r.date || '').slice(0, 10) !== D) return;
+      raw.push({ party: r.supplier || '', desc: fmtNum(r.weight, 2) + ' كجم × ' + fmt(B.money(B.c(r.pricePerKg))),
+        amount: B.rawTotal(r), paid: r.paid });
+    });
+    mk('raw', 'مشتريات خامة', '#8A6A12', raw);
+    var truck = [];
+    (S.truck || []).forEach(function (r) {
+      if (String(r.date || '').slice(0, 10) !== D) return;
+      truck.push({ party: r.customer || '', desc: r.note || r.truckNote || '', amount: (r.freight !== undefined ? r.freight : (r.amount || r.price || 0)), paid: r.paid });
+    });
+    mk('truck', 'نولون', '#7A4E1D', truck);
+    var exp = [];
+    (S.expenses || []).forEach(function (r) {
+      if (String(r.date || '').slice(0, 10) !== D) return;
+      exp.push({ party: r.type || r.name || '', desc: r.note || '', amount: r.amount, paid: 0 });
+    });
+    mk('expenses', 'مصروفات', '#B3261E', exp);
+    var adv = [];
+    (S.advances || []).forEach(function (r) {
+      if (String(r.date || '').slice(0, 10) !== D) return;
+      var w = (S.workers || []).filter(function (x) { return x.id === r.worker; })[0];
+      adv.push({ party: w ? w.name : '', desc: r.note || 'سلفة', amount: r.amount, paid: 0 });
+    });
+    mk('advances', 'سلف عمال', '#6B4E9E', adv);
+    var ext = [];
+    (S.ext || []).forEach(function (r) {
+      if (String(r.date || '').slice(0, 10) !== D) return;
+      ext.push({ party: r.person || r.name || '', desc: (r.customer ? 'لـ ' + r.customer : '') + (r.desc ? ' · ' + r.desc : ''), amount: B.money(B.c(B.num(r.count) * B.num(r.buyPrice))), paid: r.paidToParty || 0 });
+    });
+    mk('ext', 'خارجي', '#0B5B7A', ext);
+
+    var notes = [];
+    (S.meta.moldNotes || []).forEach(function (n) {
+      if (String(n.date || '').slice(0, 10) === D) notes.push({ src: 'الإسطمبة', text: n.text || '' });
+    });
+    (S.workerNotes || []).forEach(function (n) {
+      if (String(n.date || '').slice(0, 10) !== D) return;
+      var w = (S.workers || []).filter(function (x) { return x.id === n.worker; })[0];
+      notes.push({ src: w ? w.name : 'عامل', text: n.text || '' });
+    });
+
+    var grand = 0, grandPaid = 0;
+    groups.forEach(function (g) { if (g.key !== 'collect') { grand += B.c(g.total); grandPaid += B.c(g.paid); } });
+    return { date: D, groups: groups, notes: notes, grand: B.money(grand), grandPaid: B.money(grandPaid) };
+  }
+  function dayNotesHtml(t) {
+    var h = '<div class="card"><div class="kv"><span class="k"><b>تاريخ اليوم</b></span>' +
+      '<span class="v"><input type="date" id="dayDate" value="' + t.date + '" style="border:1px solid #cfdcd8;border-radius:8px;padding:4px 8px;font-family:inherit"></span></div>' +
+      '<div class="note" style="margin-top:6px">ملاحظات الإسطمبة وملاحظات العمال المكتوبة في اليوم ده.</div></div>';
+    h += '<div class="sec"><div class="sec-h"><h2>ملاحظات اليوم</h2><span class="count">' + t.notes.length + '</span></div>';
+    if (!t.notes.length) h += '<div class="empty">مفيش ملاحظات مكتوبة في اليوم ده.</div>';
+    else {
+      h += '<div class="list">';
+      t.notes.forEach(function (n) {
+        h += '<div class="row"><div class="grow"><div class="name" style="font-size:15px;font-weight:500">' + esc(n.text) + '</div>' +
+          '<div class="meta">' + esc(n.src) + ' · ' + d2s(t.date) + '</div></div></div>';
+      });
+      h += '</div>';
+    }
+    h += '</div>';
+    return h;
+  }
   function viewToday() {
     var d = todayData();
     var h = '<div class="card"><div class="kv"><span class="k">التاريخ</span><span class="v">' + nowLine() + '</span></div>' +
@@ -4359,6 +4448,7 @@ nav.tabs a svg{width:18px;height:18px}
     }
     h += '<div class="card" style="margin-top:10px;background:var(--teal-l)"><div class="kv"><span class="k"><b>إجمالي المستحق للمصانع المورّدة</b></span>' +
       '<span class="v num" style="font-size:20px">' + fmt(d.extFactoriesTotal) + '</span></div></div></div>';
+    h += dayNotesHtml(dayTx(ui.todayDate || todayISO()));
     return h;
   }
   function todayHtml() {
@@ -4449,6 +4539,19 @@ nav.tabs a svg{width:18px;height:18px}
       d.extFactories.forEach(function (x) { extBuyS += Number(x.buy) || 0; extPaidS += Number(x.paid) || 0; });
       h += totalRowCells('الإجمالي', [fmt(B.money(extBuyS)), fmt(B.money(extPaidS)), fmt(d.extFactoriesTotal)]) + '</tbody></table></div>';
     }
+    var t = dayTx(ui.todayDate || todayISO());
+    // ملاحظات اليوم
+    h += section('ملاحظات اليوم — ' + d2s(t.date), t.notes.length + ' ملاحظة', '#2E6B57');
+    if (!t.notes.length) h += '<div style="padding:0 16px 6px;font-size:9.5px;color:#777">لا يوجد.</div>';
+    else {
+      h += '<div style="padding:0 16px"><table style="width:100%;border-collapse:collapse"><thead><tr>' +
+        '<th style="' + th + ';text-align:right">النص</th><th style="' + th + ';text-align:right">المصدر</th></tr></thead><tbody>';
+      t.notes.forEach(function (n, i) {
+        h += '<tr style="background:' + (i % 2 ? '#FAFCFB' : '#fff') + '"><td style="' + td + ';' + hair + '">' + esc(n.text) + '</td>' +
+          '<td style="' + td + ';' + hair + ';color:#4A5C56">' + esc(n.src) + '</td></tr>';
+      });
+      h += '</tbody></table></div>';
+    }
     h += '<div style="padding:10px 16px 12px;font-size:8.5px;color:#8A9994">الأرقام محسوبة من الحركات المسجلة · بيظهر بس الحسابات اللي عليها رصيد · الدفعات بتتخصم من رصيد المصنع.</div>';
     h += '</div>';
     return h;
@@ -4480,9 +4583,16 @@ nav.tabs a svg{width:18px;height:18px}
       aoa.push(['الإجمالي', B.num(B.money(extBuyX)), B.num(B.money(extPaidX)), B.num(d.extFactoriesTotal)]);
     }
 
+    var tx = dayTx(ui.todayDate || todayISO());
+    aoa.push([]);
+    aoa.push(['ملاحظات اليوم']);
+    aoa.push(['النص', 'المصدر']);
+    if (!tx.notes.length) aoa.push(['لا يوجد']);
+    tx.notes.forEach(function (n) { aoa.push([n.text, n.src]); });
     var ws = XLSX.utils.aoa_to_sheet(aoa);
     ws['!cols'] = [{ wch: 26 }, { wch: 16 }, { wch: 16 }, { wch: 16 }];
     var wb = XLSX.utils.book_new();
+
     wb.Workbook = { Views: [{ RTL: true }] };
     XLSX.utils.book_append_sheet(wb, ws, 'تقرير اليوم');
     saveWorkbook(wb, exportName('تقرير اليوم', '.xlsx'));
@@ -5934,6 +6044,9 @@ nav.tabs a svg{width:18px;height:18px}
     return null;
   }
 
+  document.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'dayDate') { ui.todayDate = e.target.value; render(); return; }
+  });
   document.addEventListener('click', function (e) {
     var el = e.target.closest ? e.target.closest('[data-href],[data-edit],[data-pick],[data-restore],[data-delnote],#add,#addExp,#addFixedItem,#clearSel,#costPdf,#costXlsx,#dashBackup,#dashRestore,#dashSheetPdf,#dashSheetXlsx,#salesSheetPdf,#salesSheetXlsx,#rawSheetPdf,#rawSheetXlsx,#more,#backStmt,#backStmtFix,#fixQty,#addNote,#editMeta,#wipe,#expXlsx,#hdrXlsx,#expJson,#impXlsx,#impJson,#lockMonth,#unlockMonth,#dlMonth,#dlMonthSaved,#dlMonthPdf,#addWorker,#editWorker,#addAdv,#addExtra,#addDisc,#addRaise,#backLabor,#editCarried,#editFixedCap,#ymEdit,#dlYear,#dlYearPdf,#dlWages,#dlWagesPdf,#dlWorker,#dlWorkerPdf,#dlWorkerSheet,#dlWorkerSheetPdf,#dlAllSheetsPdf,#dlToday,#dlTodayPdf,#rcPdfAll,#rcPdfMonth,#rcAdd,#rcBack,#rcOpenCat,[data-rcopen],#bkCopy,#bkDownload,#bkRestore,#bkPickFile,#stmtPdf,#stmtXlsx,#truckAllPdf,#truckAllXlsx,#expStmtPdf,#expStmtXlsx,[data-preset],[data-group],[data-dayact],#addOt,#addWNote,#addTruckPay,#addTruckAdd,#addExtPay,[data-rcup],[data-rcdown],[data-rcrot],[data-rcdel],[data-day],[data-worker],[data-editworker],[data-salmode],[data-linklabor],[data-deladv],[data-advedit],[data-src],[data-wk],[data-sup2],[data-cust],[data-ptab],[data-editxpay],[data-opt],[data-logo],[data-kind],[data-sup],[data-tap],[data-adv],[data-delwnote],[data-editnote],[data-editwnote],[data-wage],#wagePdf,#wageXlsx,#wageMonth') : null;
     if (!el) return;
@@ -9095,7 +9208,7 @@ nav.tabs a svg{width:18px;height:18px}
 
 </script>
 <script>
-window.BARANIK_BUILD='227';
+window.BARANIK_BUILD='228';
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
