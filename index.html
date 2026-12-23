@@ -279,6 +279,30 @@ nav.tabs a svg{width:18px;height:18px}
 /* أداء: الصفوف الطويلة برّه الشاشة مش بتترسم */
 .list.compact > .row, .list > .row, table.mini tbody tr{content-visibility:auto;contain-intrinsic-size:auto 44px}
 
+  /* --- تقرير اليوم: تصميم مضغوط بعمودين (بلوكات) --- */
+  .dstrip{display:flex;gap:8px;margin:12px 0 10px}
+  .dpill{flex:1;border:1px solid #DEE8E4;border-radius:10px;padding:8px 10px;background:#FAFCFB;min-width:0}
+  .dpill .l{font-size:11px;color:#6E7A74;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dpill .v{font-size:19px;font-weight:800;color:#0E3B32;direction:ltr;text-align:right;font-variant-numeric:tabular-nums;margin-top:2px}
+  @media (max-width:640px){.dstrip{flex-wrap:wrap}.dpill{flex:1 1 45%}}
+  .dgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+  @media (max-width:700px){.dgrid{grid-template-columns:1fr}}
+  .dblk{border:1px solid #E3EBE8;border-radius:12px;padding:10px 11px 8px;background:#fff}
+  .dblk h3{font-size:13px;font-weight:800;color:#0E3B32;display:flex;justify-content:space-between;align-items:center;gap:6px;margin:0 0 6px}
+  .dblk h3 span{font-size:10px;color:#8A9994;font-weight:600;white-space:nowrap}
+  .dtbl{width:100%;border-collapse:collapse}
+  .dtbl th{font-size:10px;color:#7C8B85;text-align:right;padding:5px 4px;border-bottom:1px solid #E3EBE8;font-weight:700}
+  .dtbl td{font-size:11.5px;padding:6px 4px;border-bottom:1px solid #F3F7F5;color:#1B2B27}
+  .dtbl td.n{direction:ltr;text-align:right;font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:700}
+  .dtbl tfoot td{border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32;font-size:13px}
+  .dtbl tfoot td.n{font-size:13px}
+  .dred{color:#B3261E}
+  .dnote{display:flex;gap:8px;align-items:center;font-size:11.5px;padding:6px 0;border-bottom:1px solid #F3F7F5}
+  .dnote:last-child{border-bottom:0}
+  .dnote .b{color:#0E3B32;background:#EAF4F0;border-radius:10px;padding:1px 7px;font-size:10px;white-space:nowrap}
+  .dnote .t{flex:1;color:#1B2B27}
+  .dnote .dt{color:#98A6A1;font-size:10px;white-space:nowrap;direction:ltr}
+
 </style>
 </head>
 <body>
@@ -1420,6 +1444,7 @@ nav.tabs a svg{width:18px;height:18px}
 
   /* ---------------- router ---------------- */
   var ui = { dayView: '', q: '', sup2: '', wk: '', rFrom: '', rTo: '', show: 25, stmtKind: 'customer', stmtName: '', stmtSrc: 'all', ptab: 'factory', cust: '' };
+  var __lastRoute = null;
 
   // شيل عمال النسخة الافتراضية اللي مش بتوعه (مفيش راتب ولا حضور ولا حركات) — مرة واحدة وبتحفظ
   function cleanSeedWorkers() {
@@ -1451,6 +1476,9 @@ nav.tabs a svg{width:18px;height:18px}
 
   function render() {
     var r = route();
+    // شاشة تقرير اليوم بتفتح افتراضيًا على تاريخ النهارده (منتقي التاريخ اختياري)
+    if (r === 'today' && __lastRoute !== 'today') { ui.todayDate = todayISO(); }
+    __lastRoute = r;
     var view = document.getElementById('view');
     var tabs = { daily: 'اليوم', dash: 'صافي', sales: 'العملاء', raw: 'الخامة', ext: 'خارجي', more: 'المزيد' };
     var titles = {
@@ -4373,14 +4401,18 @@ nav.tabs a svg{width:18px;height:18px}
     });
     mk('ext', 'خارجي', '#0B5B7A', ext);
 
+    // الملاحظات ثابتة: بتفضل ظاهرة كلها بتواريخها (الأحدث الأول) لحد ما تتمسح — من غير فلتر تاريخ
     var notes = [];
-    (S.meta.moldNotes || []).forEach(function (n) {
-      if (String(n.date || '').slice(0, 10) === D) notes.push({ src: 'الإسطمبة', text: n.text || '' });
+    (S.meta.moldNotes || []).forEach(function (n, i) {
+      notes.push({ src: 'الإسطمبة', text: n.text || '', date: String(n.date || '').slice(0, 10), _i: i });
     });
-    (S.workerNotes || []).forEach(function (n) {
-      if (String(n.date || '').slice(0, 10) !== D) return;
+    (S.workerNotes || []).forEach(function (n, i) {
       var w = (S.workers || []).filter(function (x) { return x.id === n.worker; })[0];
-      notes.push({ src: w ? w.name : 'عامل', text: n.text || '' });
+      notes.push({ src: w ? w.name : 'عامل', text: n.text || '', date: String(n.date || '').slice(0, 10), _i: i });
+    });
+    notes.sort(function (a, b) {
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return b._i - a._i;
     });
 
     var grand = 0, grandPaid = 0;
@@ -4388,171 +4420,184 @@ nav.tabs a svg{width:18px;height:18px}
     return { date: D, groups: groups, notes: notes, grand: B.money(grand), grandPaid: B.money(grandPaid) };
   }
   function dayNotesHtml(t) {
-    var h = '<div class="card"><div class="kv"><span class="k"><b>تاريخ اليوم</b></span>' +
-      '<span class="v"><input type="date" id="dayDate" value="' + t.date + '" style="border:1px solid #cfdcd8;border-radius:8px;padding:4px 8px;font-family:inherit"></span></div>' +
-      '<div class="note" style="margin-top:6px">ملاحظات الإسطمبة وملاحظات العمال المكتوبة في اليوم ده.</div></div>';
-    h += '<div class="sec"><div class="sec-h"><h2>ملاحظات اليوم</h2><span class="count">' + t.notes.length + '</span></div>';
-    if (!t.notes.length) h += '<div class="empty">مفيش ملاحظات مكتوبة في اليوم ده.</div>';
+    var h = '<div class="dblk" style="margin-top:10px"><h3>ملاحظات اليوم <span>' + t.notes.length + ' ملاحظة</span></h3>';
+    if (!t.notes.length) h += '<div class="empty">مفيش ملاحظات مسجلة.</div>';
     else {
-      h += '<div class="list">';
       t.notes.forEach(function (n) {
-        h += '<div class="row"><div class="grow"><div class="name" style="font-size:15px;font-weight:500">' + esc(n.text) + '</div>' +
-          '<div class="meta">' + esc(n.src) + ' · ' + d2s(t.date) + '</div></div></div>';
+        h += '<div class="dnote"><span class="b">' + esc(n.src) + '</span><span class="t">' + esc(n.text) + '</span>' +
+          '<span class="dt">' + (n.date ? d2s(n.date) : '—') + '</span></div>';
       });
-      h += '</div>';
     }
-    h += '</div>';
-    return h;
+    return h + '</div>';
   }
   function viewToday() {
     var d = todayData();
-    var h = '<div class="card"><div class="kv"><span class="k">التاريخ</span><span class="v">' + nowLine() + '</span></div>' +
-      '<div class="note" style="margin-top:6px">تقرير لحظي من الحركات المسجلة. الأرقام كلها محسوبة.</div></div>';
-    h += '<div class="actions" style="margin-top:12px"><button class="btn primary" id="dlToday">تقرير اليوم Excel</button>' +
-      '<button class="btn ghost" id="dlTodayPdf">PDF</button></div>';
-    h += '<div class="sec"><div class="sec-h"><h2>العملاء اللي عليهم فلوس</h2><span class="count">' + d.customers.length + '</span></div>';
-    if (!d.customers.length) h += '<div class="empty">مفيش عملاء عليهم متبقي.</div>';
+    var t = dayTx(ui.todayDate || todayISO());
+    function pill(label, val, bg, bd, col, lblCol) {
+      return '<div class="dpill" style="background:' + bg + ';border-color:' + bd + '">' +
+        '<div class="l" style="color:' + (lblCol || '#6E7A74') + '">' + label + '</div>' +
+        '<div class="v" style="color:' + col + '">' + val + '</div></div>';
+    }
+    var h = '<div class="card"><div class="kv"><span class="k"><b>تقرير اليوم</b></span>' +
+      '<span class="v"><input type="date" id="dayDate" value="' + t.date + '" style="border:1px solid #cfdcd8;border-radius:8px;padding:4px 8px;font-family:inherit"></span></div>' +
+      '<div class="note" style="margin-top:6px">' + nowLine() + '</div></div>';
+    h += '<div class="dstrip">' +
+      pill('مديونية العملاء', fmt(d.customersTotal), '#FDF6E3', '#EBD9A4', '#B3261E', '#8A6A12') +
+      pill('متبقي الموردين', fmt(d.suppliersTotal), '#E9F3EE', '#C3DED1', '#0E3B32', '#2E6B57') +
+      pill('مستحق للمصانع المورّدة', fmt(d.extFactoriesTotal), '#0E3B32', '#0E3B32', '#F3E3B0', '#C9A227') +
+      pill('عدد الملاحظات', String(t.notes.length), '#EAF4F0', '#CFE3DA', '#0E3B32', '#2E6B57') +
+      '</div>';
+    // العمود الأول: العملاء
+    var left = '<div class="dblk"><h3>العملاء اللي عليهم فلوس <span>' + d.customers.length + ' حساب</span></h3>';
+    if (!d.customers.length) left += '<div class="empty">مفيش عملاء عليهم متبقي.</div>';
     else {
-      h += '<div class="list">';
+      left += '<table class="dtbl"><thead><tr><th>العميل</th><th style="text-align:right">الإجمالي اللي عليه</th></tr></thead><tbody>';
       d.customers.forEach(function (x) {
-        h += '<div class="row"><div class="grow"><div class="name">' + esc(x.name) + '</div></div>' +
-          '<div class="amt num" style="color:var(--red)">' + fmt(x.remaining) + '</div></div>';
+        left += '<tr><td>' + esc(x.name) + '</td><td class="n dred">' + fmt(x.remaining) + '</td></tr>';
       });
-      h += '</div>';
+      left += '</tbody><tfoot><tr><td>الإجمالي</td><td class="n">' + fmt(d.customersTotal) + '</td></tr></tfoot></table>';
     }
-    h += '<div class="card" style="margin-top:10px;background:var(--teal-l)"><div class="kv"><span class="k"><b>إجمالي مديونية العملاء</b></span>' +
-      '<span class="v num" style="font-size:20px">' + fmt(d.customersTotal) + '</span></div></div></div>';
-    h += '<div class="sec"><div class="sec-h"><h2>الخامة (موردين عليهم متبقي)</h2><span class="count">' + d.suppliers.length + '</span></div>';
-    if (!d.suppliers.length) h += '<div class="empty">مفيش متبقي للموردين.</div>';
+    left += '</div>';
+    // العمود التاني: الخامة + الشغل الخارجي + الملاحظات
+    var right = '<div class="dblk"><h3>الخامة (موردين عليهم متبقي) <span>' + d.suppliers.length + ' حساب</span></h3>';
+    if (!d.suppliers.length) right += '<div class="empty">مفيش متبقي للموردين.</div>';
     else {
-      h += '<div class="list">';
+      var supW = 0;
+      d.suppliers.forEach(function (x) { supW += Number(x.weight) || 0; });
+      right += '<table class="dtbl"><thead><tr><th>المورد</th><th style="text-align:right">الكمية (كجم)</th><th style="text-align:right">المتبقي</th></tr></thead><tbody>';
       d.suppliers.forEach(function (x) {
-        h += '<div class="row"><div class="grow"><div class="name">' + esc(x.name) + '</div>' +
-          '<div class="meta">الكمية ' + fmtNum(x.weight, 2) + ' كجم</div></div>' +
-          '<div class="amt num" style="color:var(--red)">' + fmt(x.remaining) + '</div></div>';
+        right += '<tr><td>' + esc(x.name) + '</td><td class="n" style="font-weight:400;color:#5C6B65">' + fmtNum(x.weight, 2) + '</td>' +
+          '<td class="n dred">' + fmt(x.remaining) + '</td></tr>';
       });
-      h += '</div>';
+      right += '</tbody><tfoot><tr><td>الإجمالي</td><td class="n">' + fmtNum(supW, 2) + '</td>' +
+        '<td class="n">' + fmt(d.suppliersTotal) + '</td></tr></tfoot></table>';
     }
-    h += '<div class="card" style="margin-top:10px;background:var(--teal-l)"><div class="kv"><span class="k"><b>إجمالي متبقي الموردين</b></span>' +
-      '<span class="v num" style="font-size:20px">' + fmt(d.suppliersTotal) + '</span></div></div></div>';
-    h += '<div class="sec"><div class="sec-h"><h2>الشغل الخارجي — مستحق للمصانع المورّدة</h2><span class="count">' + d.extFactories.length + '</span></div>';
-    if (!d.extFactories.length) h += '<div class="empty">مفيش مستحق للمصانع المورّدة.</div>';
+    right += '</div>';
+    right += '<div class="dblk" style="margin-top:10px"><h3>الشغل الخارجي — مستحق للمصانع المورّدة <span>' + d.extFactories.length + ' مصنع</span></h3>';
+    if (!d.extFactories.length) right += '<div class="empty">مفيش مستحق للمصانع المورّدة.</div>';
     else {
-      h += '<div class="list">';
+      right += '<table class="dtbl"><thead><tr><th>المصنع</th><th style="text-align:right">الشراء</th><th style="text-align:right">المدفوع</th><th style="text-align:right">المستحق</th></tr></thead><tbody>';
       d.extFactories.forEach(function (x) {
-        h += '<div class="row"><div class="grow"><div class="name">' + esc(x.name) + '</div>' +
-          '<div class="meta">شراء ' + fmt(B.money(x.buy)) + ' − مدفوع ' + fmt(B.money(x.paid)) + '</div></div>' +
-          '<div class="amt num" style="color:var(--red)">' + fmt(B.money(x.net)) + '</div></div>';
+        right += '<tr><td>' + esc(x.name) + '</td>' +
+          '<td class="n" style="font-weight:400;color:#5C6B65">' + fmt(B.money(x.buy)) + '</td>' +
+          '<td class="n" style="font-weight:400;color:#5C6B65">' + fmt(B.money(x.paid)) + '</td>' +
+          '<td class="n dred">' + fmt(B.money(x.net)) + '</td></tr>';
       });
-      h += '</div>';
+      var eb = 0, ep = 0;
+      d.extFactories.forEach(function (x) { eb += Number(x.buy) || 0; ep += Number(x.paid) || 0; });
+      right += '</tbody><tfoot><tr><td>الإجمالي</td><td class="n">' + fmt(B.money(eb)) + '</td>' +
+        '<td class="n">' + fmt(B.money(ep)) + '</td><td class="n">' + fmt(d.extFactoriesTotal) + '</td></tr></tfoot></table>';
     }
-    h += '<div class="card" style="margin-top:10px;background:var(--teal-l)"><div class="kv"><span class="k"><b>إجمالي المستحق للمصانع المورّدة</b></span>' +
-      '<span class="v num" style="font-size:20px">' + fmt(d.extFactoriesTotal) + '</span></div></div></div>';
-    h += dayNotesHtml(dayTx(ui.todayDate || todayISO()));
+    right += '</div>';
+    right += dayNotesHtml(t);
+    h += '<div class="dgrid"><div>' + left + '</div><div>' + right + '</div></div>';
+    h += '<div class="note" style="margin-top:10px;font-size:11px">الأرقام محسوبة من الحركات المسجلة · بيظهر بس الحسابات اللي عليها رصيد · الدفعات بتتخصم من رصيد المصنع.</div>';
     return h;
   }
   function todayHtml() {
     var d = todayData();
-    var hair = 'border-bottom:1px solid #E4EBE8';
-    var td = 'padding:4px 8px;font-size:9.5px;font-variant-numeric:tabular-nums';
-    var th = 'padding:4px 8px;font-size:9px;font-weight:700;color:#F3E3B0;background:#0E3B32;text-align:right';
-    var h = '<div style="font-family:Cairo,sans-serif;direction:rtl;background:#fff;width:760px;color:#0e1b1a">';
-    // هيدر
-    h += '<div style="background:#0E3B32;color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center">' +
-      '<div><div style="font-size:14.5px;font-weight:800;color:#fff">' + esc(S.meta.factory || '') + '</div>' +
-      '<div style="font-size:8.5px;color:#BFD3CB;margin-top:2px">' + esc(S.meta.address || '') + '</div>' +
-      '<div style="font-size:9px;color:#F3E3B0;margin-top:3px;font-weight:700">' + esc(S.meta.owner || '') + (S.meta.phone ? ' — ' + esc(S.meta.phone) : '') + '</div></div>' +
-      '<div style="text-align:left"><div style="font-size:17px;font-weight:800;color:#C9A227;">تقرير اليوم</div>' +
-      '<div style="font-size:9px;color:#BFD3CB;margin-top:2px">' + nowLine() + '</div></div></div>';
-    h += '<div style="height:3px;background:#C9A227"></div>';
-    // شريط الإجماليات
-    h += '<div style="display:flex;gap:8px;padding:10px 16px 4px">' +
-      '<div style="flex:1;background:#FDF6E3;border:1px solid #EBD9A4;border-radius:10px;padding:7px 10px">' +
-      '<div style="font-size:9px;color:#8A6A12;font-weight:700">مديونية العملاء</div>' +
-      '<div style="font-size:16px;font-weight:800;color:#B3261E;">' + fmt(d.customersTotal) + '</div></div>' +
-      '<div style="flex:1;background:#E9F3EE;border:1px solid #C3DED1;border-radius:10px;padding:7px 10px">' +
-      '<div style="font-size:9px;color:#2E6B57;font-weight:700">متبقي الموردين</div>' +
-      '<div style="font-size:16px;font-weight:800;color:#0E3B32;">' + fmt(d.suppliersTotal) + '</div></div>' +
-      '<div style="flex:1;background:#0E3B32;border-radius:10px;padding:7px 10px">' +
-      '<div style="font-size:9px;color:#C9A227;font-weight:700">مستحق للمصانع المورّدة</div>' +
-      '<div style="font-size:16px;font-weight:800;color:#F3E3B0;">' + fmt(d.extFactoriesTotal) + '</div></div>' +
-      '</div>';
-    function section(title, count, color) {
-      return '<div style="display:flex;align-items:center;gap:6px;padding:10px 16px 5px">' +
-        '<div style="width:4px;height:14px;background:' + color + ';border-radius:3px"></div>' +
-        '<div style="font-size:11.5px;font-weight:800;color:#0E3B32">' + title + '</div>' +
-        '<div style="font-size:8.5px;font-weight:700;color:#6E7A74;background:#F1F5F3;border-radius:20px;padding:1px 7px">' + count + '</div></div>';
-    }
-    function totalRowCells(label, cells) {
-      var out = '<tr style="background:#F6EFD8"><td style="' + td + ';font-weight:800;color:#0E3B32;border-top:1px solid #E4D8B4">' + label + '</td>';
-      (cells || []).forEach(function (v, i) {
-        out += '<td style="' + td + ';border-top:1px solid #E4D8B4;text-align:right;' +
-          (i === cells.length - 1 ? 'font-weight:800;color:#0E3B32' : 'color:#4A5C56') + '">' + v + '</td>';
-      });
-      return out + '</tr>';
-    }
-    function totalRow(label, value, cols) {
-      return '<tr style="background:#F6EFD8"><td style="' + td + ';font-weight:800;color:#0E3B32;border-top:1px solid #E4D8B4">' + label + '</td>' +
-        '<td style="' + td + ';border-top:1px solid #E4D8B4" colspan="' + (cols - 2) + '"></td>' +
-        '<td style="' + td + ';font-weight:800;color:#0E3B32;text-align:right;border-top:1px solid #E4D8B4">' + value + '</td></tr>';
-    }
-    // العملاء
-    h += section('العملاء اللي عليهم فلوس', d.customers.length + ' حساب', '#B3261E');
-    if (!d.customers.length) h += '<div style="padding:0 16px 6px;font-size:9.5px;color:#777">لا يوجد.</div>';
-    else {
-      h += '<div style="padding:0 16px"><table style="width:100%;border-collapse:collapse"><thead><tr>' +
-        '<th style="' + th + ';text-align:right">العميل</th><th style="' + th + ';text-align:right">الإجمالي اللي عليه</th></tr></thead><tbody>';
-      d.customers.forEach(function (x, i) {
-        h += '<tr style="background:' + (i % 2 ? '#FAFCFB' : '#fff') + '"><td style="' + td + ';' + hair + '">' + esc(x.name) + '</td>' +
-          '<td style="' + td + ';' + hair + ';text-align:right;font-weight:700;color:#B3261E">' + fmt(x.remaining) + '</td></tr>';
-      });
-      h += totalRow('إجمالي مديونية العملاء', fmt(d.customersTotal), 2) + '</tbody></table></div>';
-    }
-    // الخامة
-    h += section('الخامة (موردين عليهم متبقي)', d.suppliers.length + ' حساب', '#0E3B32');
-    if (!d.suppliers.length) h += '<div style="padding:0 16px 6px;font-size:9.5px;color:#777">لا يوجد.</div>';
-    else {
-      h += '<div style="padding:0 16px"><table style="width:100%;border-collapse:collapse"><thead><tr>' +
-        '<th style="' + th + ';text-align:right">المورد</th><th style="' + th + ';text-align:right">الكمية (كجم)</th><th style="' + th + ';text-align:right">المتبقي</th></tr></thead><tbody>';
-      d.suppliers.forEach(function (x, i) {
-        h += '<tr style="background:' + (i % 2 ? '#FAFCFB' : '#fff') + '"><td style="' + td + ';' + hair + '">' + esc(x.name) + '</td>' +
-          '<td style="' + td + ';' + hair + ';text-align:right;color:#4A5C56">' + fmtNum(x.weight, 2) + '</td>' +
-          '<td style="' + td + ';' + hair + ';text-align:left;font-weight:700;color:#0E3B32">' + fmt(x.remaining) + '</td></tr>';
-      });
-      var supW = 0;
-      d.suppliers.forEach(function (x) { supW += Number(x.weight) || 0; });
-      h += totalRowCells('الإجمالي', [fmtNum(supW, 2), fmt(d.suppliersTotal)]) + '</tbody></table></div>';
-    }
-    // المصانع المورّدة
-    h += section('الشغل الخارجي — مستحق للمصانع المورّدة', d.extFactories.length + ' مصنع', '#C9A227');
-    if (!d.extFactories.length) h += '<div style="padding:0 16px 6px;font-size:9.5px;color:#777">لا يوجد.</div>';
-    else {
-      h += '<div style="padding:0 16px"><table style="width:100%;border-collapse:collapse"><thead><tr>' +
-        '<th style="' + th + ';text-align:right">المصنع المورّد</th><th style="' + th + ';text-align:right">الشراء</th><th style="' + th + ';text-align:right">المدفوع</th><th style="' + th + ';text-align:right">المستحق ليه</th></tr></thead><tbody>';
-      d.extFactories.forEach(function (x, i) {
-        h += '<tr style="background:' + (i % 2 ? '#FAFCFB' : '#fff') + '"><td style="' + td + ';' + hair + '">' + esc(x.name) + '</td>' +
-          '<td style="' + td + ';' + hair + ';text-align:right;color:#4A5C56">' + fmt(B.money(x.buy)) + '</td>' +
-          '<td style="' + td + ';' + hair + ';text-align:right;color:#4A5C56">' + fmt(B.money(x.paid)) + '</td>' +
-          '<td style="' + td + ';' + hair + ';text-align:right;font-weight:700;color:#B3261E">' + fmt(B.money(x.net)) + '</td></tr>';
-      });
-      var extBuyS = 0, extPaidS = 0;
-      d.extFactories.forEach(function (x) { extBuyS += Number(x.buy) || 0; extPaidS += Number(x.paid) || 0; });
-      h += totalRowCells('الإجمالي', [fmt(B.money(extBuyS)), fmt(B.money(extPaidS)), fmt(d.extFactoriesTotal)]) + '</tbody></table></div>';
-    }
     var t = dayTx(ui.todayDate || todayISO());
-    // ملاحظات اليوم
-    h += section('ملاحظات اليوم — ' + d2s(t.date), t.notes.length + ' ملاحظة', '#2E6B57');
-    if (!t.notes.length) h += '<div style="padding:0 16px 6px;font-size:9.5px;color:#777">لا يوجد.</div>';
-    else {
-      h += '<div style="padding:0 16px"><table style="width:100%;border-collapse:collapse"><thead><tr>' +
-        '<th style="' + th + ';text-align:right">النص</th><th style="' + th + ';text-align:right">المصدر</th></tr></thead><tbody>';
-      t.notes.forEach(function (n, i) {
-        h += '<tr style="background:' + (i % 2 ? '#FAFCFB' : '#fff') + '"><td style="' + td + ';' + hair + '">' + esc(n.text) + '</td>' +
-          '<td style="' + td + ';' + hair + ';color:#4A5C56">' + esc(n.src) + '</td></tr>';
-      });
-      h += '</tbody></table></div>';
+    var th = 'padding:6px 5px;font-size:10.5px;color:#7C8B85;font-weight:700;text-align:right;border-bottom:1px solid #E3EBE8';
+    var td = 'padding:6.5px 5px;font-size:12.5px;border-bottom:1px solid #F1F5F3;color:#1B2B27';
+    var tdn = td + ';direction:ltr;text-align:right;font-variant-numeric:tabular-nums;font-weight:700';
+    var blk = 'border:1px solid #E3EBE8;border-radius:10px;padding:10px 11px;vertical-align:top';
+    var h = '<div style="font-family:Cairo,sans-serif;direction:rtl;background:#fff;width:760px;color:#0e1b1a;padding:12px 12px 8px">';
+    // الهيدر
+    h += '<table style="width:100%;border-collapse:collapse"><tr>' +
+      '<td style="padding:0 0 7px 0;vertical-align:top;border-bottom:1.5px solid #0E3B32">' +
+      '<div style="font-size:19px;font-weight:800;color:#0E3B32">' + esc(S.meta.factory || '') + '</div>' +
+      '<div style="font-size:9.5px;color:#7C8B85;margin-top:2px">' + esc(S.meta.address || '') + '</div>' +
+      '<div style="font-size:11px;font-weight:700;color:#1D4B41;margin-top:3px">' + esc(S.meta.owner || '') + (S.meta.phone ? ' — ' + esc(S.meta.phone) : '') + '</div></td>' +
+      '<td style="padding:0 0 7px 0;vertical-align:top;text-align:left;width:150px;border-bottom:1.5px solid #0E3B32">' +
+      '<div style="font-size:10px;color:#5C6B65">تقرير اليوم</div>' +
+      '<div style="font-size:14px;font-weight:800;color:#0E3B32;margin-top:1px">' + d2s(t.date) + '</div></td></tr></table>';
+    // شريط الأرقام
+    function pc(label, val, bg, bd, col, lblCol) {
+      return '<td style="width:25%;padding:4px;vertical-align:top"><div style="background:' + bg + ';border:1px solid ' + bd + ';border-radius:9px;padding:9px 10px">' +
+        '<div style="font-size:9.5px;color:' + (lblCol || '#6E7A74') + ';font-weight:700">' + label + '</div>' +
+        '<div style="font-size:18px;font-weight:800;color:' + col + ';direction:ltr;text-align:right;font-variant-numeric:tabular-nums;margin-top:1px">' + val + '</div></div></td>';
     }
-    h += '<div style="padding:10px 16px 12px;font-size:8.5px;color:#8A9994">الأرقام محسوبة من الحركات المسجلة · بيظهر بس الحسابات اللي عليها رصيد · الدفعات بتتخصم من رصيد المصنع.</div>';
+    h += '<table style="width:100%;border-collapse:collapse;margin-top:5px"><tr>' +
+      pc('مديونية العملاء', fmt(d.customersTotal), '#FDF6E3', '#EBD9A4', '#B3261E', '#8A6A12') +
+      pc('متبقي الموردين', fmt(d.suppliersTotal), '#E9F3EE', '#C3DED1', '#0E3B32', '#2E6B57') +
+      pc('مستحق للمصانع المورّدة', fmt(d.extFactoriesTotal), '#0E3B32', '#0E3B32', '#F3E3B0', '#C9A227') +
+      pc('عدد الملاحظات', String(t.notes.length), '#EAF4F0', '#CFE3DA', '#0E3B32', '#2E6B57') +
+      '</tr></table>';
+    function head(title, count, color) {
+      return '<div style="display:flex;align-items:center;gap:6px;margin-bottom:5px">' +
+        '<div style="width:4px;height:13px;background:' + color + ';border-radius:3px"></div>' +
+        '<div style="font-size:12.5px;font-weight:800;color:#0E3B32">' + title + '</div>' +
+        '<div style="font-size:9.5px;font-weight:700;color:#6E7A74;background:#F1F5F3;border-radius:20px;padding:1px 8px">' + count + '</div></div>';
+    }
+    // العمود الأول: العملاء
+    var left = '<div style="' + blk + '">' + head('العملاء اللي عليهم فلوس', d.customers.length + ' حساب', '#B3261E');
+    if (!d.customers.length) left += '<div style="font-size:9.5px;color:#777">لا يوجد.</div>';
+    else {
+      left += '<table style="width:100%;border-collapse:collapse"><thead><tr>' +
+        '<th style="' + th + '">العميل</th><th style="' + th + ';text-align:right">الإجمالي اللي عليه</th></tr></thead><tbody>';
+      d.customers.forEach(function (x) {
+        left += '<tr><td style="' + td + '">' + esc(x.name) + '</td>' +
+          '<td style="' + tdn + ';color:#B3261E">' + fmt(x.remaining) + '</td></tr>';
+      });
+      left += '</tbody><tfoot><tr><td style="' + td + ';border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32">إجمالي مديونية العملاء</td>' +
+        '<td style="' + tdn + ';border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32">' + fmt(d.customersTotal) + '</td></tr></tfoot></table>';
+    }
+    left += '</div>';
+    // العمود التاني: الخامة + الشغل الخارجي + الملاحظات
+    var supW = 0;
+    d.suppliers.forEach(function (x) { supW += Number(x.weight) || 0; });
+    var right = '<div style="' + blk + '">' + head('الخامة (موردين عليهم متبقي)', d.suppliers.length + ' حساب', '#0E3B32');
+    if (!d.suppliers.length) right += '<div style="font-size:9.5px;color:#777">لا يوجد.</div>';
+    else {
+      right += '<table style="width:100%;border-collapse:collapse"><thead><tr>' +
+        '<th style="' + th + '">المورد</th><th style="' + th + ';text-align:right">الكمية (كجم)</th><th style="' + th + ';text-align:right">المتبقي</th></tr></thead><tbody>';
+      d.suppliers.forEach(function (x) {
+        right += '<tr><td style="' + td + '">' + esc(x.name) + '</td>' +
+          '<td style="' + td + ';direction:ltr;text-align:right;font-variant-numeric:tabular-nums;color:#5C6B65">' + fmtNum(x.weight, 2) + '</td>' +
+          '<td style="' + tdn + ';color:#B3261E">' + fmt(x.remaining) + '</td></tr>';
+      });
+      right += '</tbody><tfoot><tr><td style="' + td + ';border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32">الإجمالي</td>' +
+        '<td style="' + td + ';border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32;direction:ltr;text-align:right;font-variant-numeric:tabular-nums">' + fmtNum(supW, 2) + '</td>' +
+        '<td style="' + tdn + ';border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32">' + fmt(d.suppliersTotal) + '</td></tr></tfoot></table>';
+    }
+    right += '</div>';
+    var eb = 0, ep = 0;
+    d.extFactories.forEach(function (x) { eb += Number(x.buy) || 0; ep += Number(x.paid) || 0; });
+    right += '<div style="' + blk + ';margin-top:6px">' + head('الشغل الخارجي — مستحق للمصانع المورّدة', d.extFactories.length + ' مصنع', '#0B5B7A');
+    if (!d.extFactories.length) right += '<div style="font-size:9.5px;color:#777">لا يوجد.</div>';
+    else {
+      right += '<table style="width:100%;border-collapse:collapse"><thead><tr>' +
+        '<th style="' + th + '">المصنع</th><th style="' + th + ';text-align:right">الشراء</th><th style="' + th + ';text-align:right">المدفوع</th><th style="' + th + ';text-align:right">المستحق</th></tr></thead><tbody>';
+      d.extFactories.forEach(function (x) {
+        right += '<tr><td style="' + td + '">' + esc(x.name) + '</td>' +
+          '<td style="' + td + ';direction:ltr;text-align:right;font-variant-numeric:tabular-nums;color:#5C6B65">' + fmt(B.money(x.buy)) + '</td>' +
+          '<td style="' + td + ';direction:ltr;text-align:right;font-variant-numeric:tabular-nums;color:#5C6B65">' + fmt(B.money(x.paid)) + '</td>' +
+          '<td style="' + tdn + ';color:#B3261E">' + fmt(B.money(x.net)) + '</td></tr>';
+      });
+      right += '</tbody><tfoot><tr><td style="' + td + ';border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32">الإجمالي</td>' +
+        '<td style="' + td + ';border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32;direction:ltr;text-align:right;font-variant-numeric:tabular-nums">' + fmt(B.money(eb)) + '</td>' +
+        '<td style="' + td + ';border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32;direction:ltr;text-align:right;font-variant-numeric:tabular-nums">' + fmt(B.money(ep)) + '</td>' +
+        '<td style="' + tdn + ';border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32">' + fmt(d.extFactoriesTotal) + '</td></tr></tfoot></table>';
+    }
+    right += '</div>';
+    // ملاحظات اليوم
+    right += '<div style="' + blk + ';margin-top:6px">' + head('ملاحظات اليوم', t.notes.length + ' ملاحظة', '#2E6B57');
+    if (!t.notes.length) right += '<div style="font-size:9.5px;color:#777">لا يوجد.</div>';
+    else {
+      right += '<table style="width:100%;border-collapse:collapse"><thead><tr>' +
+        '<th style="' + th + '">النص</th><th style="' + th + ';text-align:right">المصدر</th><th style="' + th + ';text-align:right">التاريخ</th></tr></thead><tbody>';
+      t.notes.forEach(function (n) {
+        right += '<tr><td style="' + td + '">' + esc(n.text) + '</td>' +
+          '<td style="' + td + ';color:#4A5C56">' + esc(n.src) + '</td>' +
+          '<td style="' + td + ';direction:ltr;text-align:right;color:#4A5C56">' + (n.date ? d2s(n.date) : '—') + '</td></tr>';
+      });
+      right += '</tbody></table>';
+    }
+    right += '</div>';
+    h += '<table style="width:100%;border-collapse:separate;border-spacing:6px 0;margin-top:1px"><tr>' +
+      '<td style="width:50%;vertical-align:top;padding:0">' + left + '</td>' +
+      '<td style="width:50%;vertical-align:top;padding:0">' + right + '</td></tr></table>';
+    h += '<div style="padding:9px 2px 2px;font-size:8.5px;color:#8A9994">الأرقام محسوبة من الحركات المسجلة · بيظهر بس الحسابات اللي عليها رصيد · الدفعات بتتخصم من رصيد المصنع.</div>';
     h += '</div>';
     return h;
   }
@@ -4560,7 +4605,14 @@ nav.tabs a svg{width:18px;height:18px}
     if (!window.XLSX) { alert('ملف الإكسل مش محمّل. اقفل التطبيق وافتحه تاني.'); return; }
     var XLSX = window.XLSX;
     var d = todayData();
-    var aoa = [[S.meta.factory || ''], [S.meta.address || ''], ['تقرير اليوم'], [nowLine()], []];
+    var tx = dayTx(ui.todayDate || todayISO());
+    var aoa = [[S.meta.factory || ''], [S.meta.address || ''], [S.meta.owner || ''], ['تقرير اليوم — ' + d2s(tx.date)], [nowLine()], []];
+    aoa.push(['ملخص']);
+    aoa.push(['مديونية العملاء', B.num(d.customersTotal)]);
+    aoa.push(['متبقي الموردين', B.num(d.suppliersTotal)]);
+    aoa.push(['مستحق للمصانع المورّدة', B.num(d.extFactoriesTotal)]);
+    aoa.push(['عدد الملاحظات', tx.notes.length]);
+    aoa.push([]);
     aoa.push(['العملاء اللي عليهم فلوس']);
     aoa.push(['العميل', 'الإجمالي اللي عليه']);
     d.customers.forEach(function (x) { aoa.push([x.name, B.num(x.remaining)]); });
@@ -4583,12 +4635,11 @@ nav.tabs a svg{width:18px;height:18px}
       aoa.push(['الإجمالي', B.num(B.money(extBuyX)), B.num(B.money(extPaidX)), B.num(d.extFactoriesTotal)]);
     }
 
-    var tx = dayTx(ui.todayDate || todayISO());
     aoa.push([]);
     aoa.push(['ملاحظات اليوم']);
-    aoa.push(['النص', 'المصدر']);
+    aoa.push(['النص', 'المصدر', 'التاريخ']);
     if (!tx.notes.length) aoa.push(['لا يوجد']);
-    tx.notes.forEach(function (n) { aoa.push([n.text, n.src]); });
+    tx.notes.forEach(function (n) { aoa.push([n.text, n.src, n.date ? d2s(n.date) : '—']); });
     var ws = XLSX.utils.aoa_to_sheet(aoa);
     ws['!cols'] = [{ wch: 26 }, { wch: 16 }, { wch: 16 }, { wch: 16 }];
     var wb = XLSX.utils.book_new();
@@ -9208,7 +9259,7 @@ nav.tabs a svg{width:18px;height:18px}
 
 </script>
 <script>
-window.BARANIK_BUILD='228';
+window.BARANIK_BUILD='229';
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
