@@ -130,14 +130,16 @@ nav.tabs{
   padding:6px 4px calc(6px + env(safe-area-inset-bottom));
 }
 nav.tabs a{
-  display:flex;flex-direction:column;align-items:center;gap:4px;text-decoration:none;
-  color:#8A958F;font-size:11px;font-weight:600;padding:5px 0;border-radius:12px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-decoration:none;
+  color:#8A958F;font-size:11px;font-weight:600;padding:7px 0;border-radius:14px;min-height:52px;
+  transition:background .16s ease,color .16s ease,box-shadow .16s ease;
 }
-nav.tabs a svg{width:23px;height:23px}
-nav.tabs a.on{color:var(--teal)}
-nav.tabs a.on span{color:var(--teal)}
-nav.tabs a.on::after{content:'';position:absolute}
-nav.tabs a.on svg{stroke-width:2.4}
+nav.tabs a svg{width:24px;height:24px}
+/* التاب اللي واقف عليه: خلفية بلون البراند + أيقونة وكتابة بيضاء + خط ذهبي رفيع */
+nav.tabs a.on{color:#fff;background:linear-gradient(180deg,#12483D 0%,#0E3B32 100%);
+  box-shadow:0 6px 14px rgba(14,59,50,.28), inset 0 -2px 0 rgba(201,162,39,.9)}
+nav.tabs a.on span{color:#fff}
+nav.tabs a.on svg{stroke:#fff;stroke-width:2.3}
 
 /* ---------- sheet / modal ---------- */
 .sheet-bg{
@@ -223,7 +225,7 @@ header button.upd.new small{opacity:.95;font-weight:700}
 .row.compact .amt.zero{font-size:15px}
 
 /* ---------- وضع مضغوط: صغّر كل حاجة عشان يبان بيانات أكتر (طلب المستخدم) ---------- */
-body{font-size:15px;line-height:1.45;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+body{font-size:15px;line-height:1.45;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
 main{padding:10px 10px 6px}
 header{padding:calc(7px + env(safe-area-inset-top)) 11px 7px;gap:8px}
 header .brand{font-size:15.5px}
@@ -263,9 +265,9 @@ table.mini td{padding:4px 3px}
 .field label{font-size:10px;margin-bottom:2px}
 .field input,.field select,.field textarea{padding:7px 8px;border-radius:8px;font-size:13.5px}
 input,select,textarea{font-size:13.5px}
-nav.tabs{padding:3px 3px calc(3px + env(safe-area-inset-bottom))}
-nav.tabs a{font-size:8.5px;padding:2px 0;gap:1px}
-nav.tabs a svg{width:18px;height:18px}
+nav.tabs{padding:4px 3px calc(4px + env(safe-area-inset-bottom))}
+nav.tabs a{font-size:9.5px;padding:6px 0 5px;gap:2px;min-height:50px;border-radius:13px}
+nav.tabs a svg{width:21px;height:21px}
 .fab{width:42px;height:42px;font-size:20px;bottom:calc(68px + env(safe-area-inset-bottom))}
 .empty{padding:14px 12px;font-size:11px;line-height:1.6}
 .link-item{padding:9px 11px;border-radius:11px;gap:9px}
@@ -1514,9 +1516,9 @@ nav.tabs a svg{width:18px;height:18px}
     else if (r === 'backup') html = viewBackup();
     else if (r === 'settings') html = viewSettings();
     view.innerHTML = html;
-    var active = r;
-    if (r === 'truck' || r === 'cost' || r === 'month' || r === 'labor' || r === 'expenses' || r === 'year' || r === 'wages' || r === 'stmt' || r === 'backup' || r === 'settings') active = 'more';
-    if (r === 'daily') active = 'daily';
+    // التاب اللي واقف عليه: كل صفحة بتتعلّم على التاب بتاعها
+    var tabMap = { daily: 'daily', today: 'daily', dash: 'dash', sales: 'sales', ext: 'sales', raw: 'raw', labor: 'labor', expenses: 'expenses' };
+    var active = tabMap[r] || 'more';
     Array.prototype.forEach.call(document.querySelectorAll('nav.tabs a'), function (a) {
       a.classList.toggle('on', a.getAttribute('data-r') === active);
     });
@@ -4441,6 +4443,8 @@ nav.tabs a svg{width:18px;height:18px}
     var h = '<div class="card"><div class="kv"><span class="k"><b>تقرير اليوم</b></span>' +
       '<span class="v"><input type="date" id="dayDate" value="' + t.date + '" style="border:1px solid #cfdcd8;border-radius:8px;padding:4px 8px;font-family:inherit"></span></div>' +
       '<div class="note" style="margin-top:6px">' + nowLine() + '</div></div>';
+    h += '<div class="actions" style="margin-top:10px"><button class="btn primary" id="dlToday">تقرير اليوم Excel</button>' +
+      '<button class="btn ghost" id="dlTodayPdf">PDF</button></div>';
     h += '<div class="dstrip">' +
       pill('مديونية العملاء', fmt(d.customersTotal), '#FDF6E3', '#EBD9A4', '#B3261E', '#8A6A12') +
       pill('متبقي الموردين', fmt(d.suppliersTotal), '#E9F3EE', '#C3DED1', '#0E3B32', '#2E6B57') +
