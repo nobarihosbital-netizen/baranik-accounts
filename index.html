@@ -1674,7 +1674,18 @@ nav.tabs a svg{width:21px;height:21px}
     h += statCard('red', 'متبقي الموردين', fmt(t.suppliers), 'ج.م');
     h += statCard('', 'مديونية خارجية', fmt(t.external), 'ج.م');
     h += statCard('', 'صافي المركز', fmt(t.net), 'ج.م');
+    var extProf = 0, extProfN = 0, extNoSrc = 0;
+    (S.sales || []).forEach(function (r) {
+      if (!isExtSrc(r)) return;
+      if (!String(r.extFrom || '').trim()) extNoSrc++;
+      var pf = saleExtProfit(r);
+      if (pf !== null) { extProf += B.c(pf); extProfN++; }
+    });
+    h += statCard('', 'ربح الخارجي', fmt(B.money(extProf)), extProfN + ' حركة');
     h += '</div>';
+    if (extNoSrc) {
+      h += '<div class="note" style="margin-top:8px;color:#8a5a00">فيه ' + extNoSrc + ' حركة مصدرها خارجي من غير مورد مسجل — بتظهر «غير محدد» وربحها مش محسوب لحد ما تحدّد المورد والتكلفة.</div>';
+    }
     var opTot = 0, opPaid = 0, opN = 0, dzTot = 0, dzPaid = 0, dzN = 0;
     S.sales.forEach(function (r) {
       var g = String(r.supplier || '').trim();
@@ -1812,6 +1823,9 @@ nav.tabs a svg{width:21px;height:21px}
       '<span style="opacity:.5">·</span><span>تحصيل ' + fmt(r.paid) + '</span>' +
       (Number(r.freight) && !hideFreight ? '<span style="opacity:.5">·</span><span>نولون ' + fmt(r.freight) + '</span>' : '') +
       '</div>' +
+      (isExtSrc(r) ? '<div style="margin-top:2px;font-size:11px;color:#0B5B7A;font-weight:700">جاي من ' + esc(extSrcName(r)) +
+        (hasExtCost(r) ? ' · بــ ' + fmt(B.num(r.extCost)) : ' · التكلفة غير محددة') +
+        (saleExtProfit(r) === null ? '' : ' · ربح الخارجي ' + fmt(saleExtProfit(r))) + '</div>' : '') +
       '<div style="display:flex;align-items:center;gap:8px;margin-top:4px">' +
       '<div class="meta" style="flex:1">الإجمالي ' + fmt(tot2) + ' · المتبقي ' + fmt(rem2) + (balTxt ? ' · الرصيد ' + balTxt : '') + '</div>' +
       '<div class="amt ' + st[1] + ' num" style="font-size:13px">' + st[0] + '</div></div></button>';
@@ -4553,6 +4567,11 @@ nav.tabs a svg{width:21px;height:21px}
       if (B.num(r.writeOff)) dets.push(det('خصم/فصال', fmt(B.num(r.writeOff))));
       if (B.num(r.freight)) dets.push(det('نولون', fmt(B.num(r.freight))));
       if (B.num(r.advance)) dets.push(det('سلف عربيه', fmt(B.num(r.advance))));
+      if (isExtSrc(r)) {
+        dets.push(det('جاي من مين', extSrcName(r)));
+        dets.push(det('بكام (تكلفة)', hasExtCost(r) ? fmt(B.num(r.extCost)) : 'غير محدد'));
+        if (saleExtProfit(r) !== null) dets.push(det('ربح الخارجي', fmt(saleExtProfit(r))));
+      }
       add({ kind: 'مبيعات', bg: '#0E3B32', col: '#F3E3B0', party: r.customer, amt: B.saleTotal(r),
         src: sup || 'مصنع', note: r.desc || '', createdAt: r.createdAt, dets: dets });
       if (B.num(r.paid) !== 0) add({ kind: 'تحصيل', bg: '#2E6B57', col: '#EAF4F0', party: r.customer, amt: B.num(r.paid),
@@ -5850,10 +5869,22 @@ nav.tabs a svg{width:21px;height:21px}
       document.getElementById('calcLbl').textContent = r.label;
       document.getElementById('calcVal').textContent = r.value;
     }
+    function applyShow() {
+      var vv = vals();
+      fields.forEach(function (f) {
+        if (!f.showIf) return;
+        var el = document.getElementById('f_' + f.k);
+        var box = el && el.closest ? el.closest('.field') : null;
+        if (box) box.style.display = f.showIf(vv) ? '' : 'none';
+      });
+    }
     fields.forEach(function (f) {
       var el = document.getElementById('f_' + f.k);
       if (el) el.addEventListener('input', recalc);
+      if (el) el.addEventListener('change', applyShow);
+      if (el) el.addEventListener('input', applyShow);
     });
+    applyShow();
     // تعبئة تلقائية: العدد × السعر (أو الكمية × سعر الكيلو) في خانة التكلفة وانت بتكتب
     var autofill = opts.autofill || [];
     var afTouched = {};
@@ -5923,6 +5954,8 @@ nav.tabs a svg{width:21px;height:21px}
       { k: 'date', label: 'اليوم', type: 'date', value: row.date || todayISO() },
       { k: 'customer', label: 'العميل', type: 'text', value: row.customer || '', list: withWalkIn(names(S.sales, 'customer')), placeholder: 'اسم العميل' },
       { k: 'supplier', label: 'مورد (مصدر الشغل)', type: 'select', value: row.supplier || 'مصنع', options: supplierOptions(row.supplier), hint: 'مصنع أو خارجي' },
+      { k: 'extFrom', label: 'جاي من مين (المورد الخارجي)', type: 'text', value: row.extFrom || '', list: extPeopleNames(), placeholder: 'اسم المورد الخارجي', showIf: function (v) { return String(v.supplier || '').trim() === 'خارجي'; } },
+      { k: 'extCost', label: 'بكام (تكلفة الشغل من المورد)', type: 'number', value: row.extCost === undefined || row.extCost === null ? '' : row.extCost, hint: 'الفرق بينها وبين التكلفة = ربح الخارجي', showIf: function (v) { return String(v.supplier || '').trim() === 'خارجي'; } },
       { k: 'desc', label: 'بيان', type: 'text', value: row.desc || '', placeholder: 'تفاصيل لو فيه' },
       { k: 'roll', label: 'البرانيك', type: 'number', value: row.roll || '', list: rollOptions(), placeholder: '16 / 18 / 22 / 27' },
       { k: 'count', label: 'العدد', type: 'number', value: row.count === undefined ? '' : row.count },
@@ -5935,12 +5968,37 @@ nav.tabs a svg{width:21px;height:21px}
       { k: 'truckNote', label: 'ملحوظه للعربيه', type: 'text', value: row.truckNote || '' }
     ];
   }
+  // الحركة اللي مصدرها خارجي: لازم يبان جاي من مين وبكام + ربح الخارجي
+  function isExtSrc(r) { return String((r && r.supplier) || '').trim() === 'خارجي'; }
+  function hasExtCost(r) {
+    return isExtSrc(r) && r && r.extCost !== undefined && r.extCost !== null && String(r.extCost).trim() !== '';
+  }
+  function saleExtProfit(r) {
+    if (!hasExtCost(r)) return null;
+    return B.r2(B.saleTotal(r) - B.num(r.extCost));
+  }
+  function extSrcName(r) {
+    var n = String((r && r.extFrom) || '').trim();
+    return n || 'غير محدد';
+  }
+  function extPeopleNames() {
+    var out = [];
+    (S.ext || []).forEach(function (x) { var p = String(x.person || '').trim(); if (p && out.indexOf(p) < 0) out.push(p); });
+    (S.sales || []).forEach(function (x) { var p = String(x.extFrom || '').trim(); if (p && out.indexOf(p) < 0) out.push(p); });
+    return out;
+  }
   function saleCompute(v) {
     var total = B.saleTotal(v);
     var rem = B.saleRemaining(v);
+    if (isExtSrc(v) && String(v.extCost === undefined || v.extCost === null ? '' : v.extCost).trim() !== '') {
+      var pr = B.r2(total - B.num(v.extCost));
+      return { label: 'التكلفه ' + fmt(total, true) + ' · ربح الخارجي ' + fmt(pr), value: fmt(rem) };
+    }
     return { label: 'التكلفه ' + fmt(total, true) + ' — المتبقي', value: fmt(rem) };
   }
   function saveSale(v) {
+    v.extFrom = String(v.extFrom || '').trim();
+    v.extCost = (v.extCost === '' || v.extCost === undefined || v.extCost === null) ? null : B.num(v.extCost);
     v.count = B.num(v.count); v.unitPrice = B.num(v.unitPrice); v.paid = B.num(v.paid);
     v.writeOff = B.num(v.writeOff); v.freight = B.num(v.freight); v.advance = B.num(v.advance);
     v.totalOverride = v.totalOverride === '' ? null : B.num(v.totalOverride);
@@ -9577,8 +9635,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='235';
-window.BARANIK_VER=3;;
+window.BARANIK_BUILD='236';
+window.BARANIK_VER=4;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
