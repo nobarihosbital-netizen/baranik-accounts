@@ -1159,11 +1159,13 @@ nav.tabs a svg{width:21px;height:21px}
     }
     el.textContent = txt;
   }
+  // أسماء ملفات ثابتة بالعربي (من غير تاريخ ولا أرقام) عشان كل حفظ يستبدل نفس الملف
+  var FILE_BASE = 'مصنع-برانيك';
   function exportName(kind, ext) {
-    var fac = String((S.meta && S.meta.factory) || 'المصنع').trim();
-    if (fac.indexOf('حسابات') !== 0) fac = 'حسابات ' + fac;
-    return fac + ' - ' + kind + ' - ' + todayISO() + ext;
+    var k = String(kind || '').replace(/\s+/g, ' ').trim();
+    return FILE_BASE + (k ? ' - ' + k : '') + (ext || '');
   }
+  function backupName(ext) { return 'نسخة-بيانات-مصنع-برانيك' + (ext || ''); }
   function backupText() {
     return 'نسخة احتياطية — ' + arFullDate(new Date()) + '\n' + JSON.stringify(S);
   }
@@ -6759,7 +6761,7 @@ nav.tabs a svg{width:21px;height:21px}
       var blob = new Blob([backupText()], { type: 'text/plain;charset=utf-8' });
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = exportName('نسخة احتياطية', '.txt');
+      a.download = backupName('.txt');
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       return;
     }
@@ -7710,7 +7712,7 @@ nav.tabs a svg{width:21px;height:21px}
     });
 
     var stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
-    var fname = exportName('نسخة احتياطية', '.xlsx');
+    var fname = exportName('', '.xlsx');
     wb.xlsx.writeBuffer().then(function (buf) {
       var blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
       previewBlob(blob, fname, 'ملف إكسل: ' + fname);
@@ -8893,6 +8895,36 @@ nav.tabs a svg{width:21px;height:21px}
     } catch (e) { return false; }
   }
   // معاينة الملف جوه التطبيق: بتشتغل على الآيفون (Safari وفي الشاشة الرئيسية) وبعدها يقدر يحفظ أو يشارك
+  var FS_HANDLES = {};
+  function canReplaceSave() {
+    try { return typeof window.showSaveFilePicker === 'function'; } catch (e) { return false; }
+  }
+  function saveWithHandle(blob, filename) {
+    if (!canReplaceSave()) return false;
+    var write = function (handle) {
+      return handle.createWritable().then(function (w) {
+        return w.write(blob).then(function () { return w.close(); });
+      }).then(function () {
+        openInfo('اتحفظ بنفس الاسم',
+          '<div class="note">الملف اتحفظ باسم: <b>' + esc(filename) + '</b><br>لو حفظت تاني هيستبدل نفس الملف مش يعمل نسخة جديدة.</div>',
+          'تمام', function () { });
+      }).catch(function (e) {
+        delete FS_HANDLES[filename];
+        openInfo('مش قادر أكتب الملف', '<div class="note">' + esc((e && e.message) || 'خطأ') + '</div>', 'تمام', function () { });
+      });
+    };
+    var h = FS_HANDLES[filename];
+    if (h) { write(h); return true; }
+    try {
+      window.showSaveFilePicker({ suggestedName: filename }).then(function (handle) {
+        FS_HANDLES[filename] = handle;
+        return write(handle);
+      }).catch(function (e) {
+        if (e && e.name === 'AbortError') return;
+      });
+    } catch (e) { return false; }
+    return true;
+  }
   function previewBlob(blob, filename, label) {
     var url = '';
     try { url = URL.createObjectURL(blob); } catch (e) { url = ''; }
@@ -8914,6 +8946,7 @@ nav.tabs a svg{width:21px;height:21px}
     // الشريط تحت ثابت دايمًا: رجوع + مشاركة + حفظ
     var foot = '<div style="flex:0 0 auto;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#0E3B32;border-top:1px solid rgba(255,255,255,.14)">' +
       '<button id="pvClose" style="flex:0 0 auto;background:rgba(255,255,255,.16);border:0;color:#fff;font-size:15px;border-radius:12px;padding:13px 18px;font-weight:800;font-family:inherit">رجوع</button>';
+    if (canReplaceSave()) foot += '<button id="pvReplace" style="flex:1 1 0;min-width:0;background:#2E6B57;color:#fff;border:0;border-radius:12px;padding:13px;font-weight:800;font-family:inherit;font-size:15px">حفظ بنفس الاسم</button>';
     if (canShare) foot += '<button id="pvShare" style="flex:1 1 0;min-width:0;background:#C9A227;color:#0E3B32;border:0;border-radius:12px;padding:13px;font-weight:800;font-family:inherit;font-size:15px">مشاركة / حفظ</button>';
     foot += '<a href="' + url + '" download="' + esc(filename) + '" style="flex:1 1 0;min-width:0;text-align:center;background:#fff;color:#0E3B32;border-radius:12px;padding:13px;font-weight:800;text-decoration:none;font-size:15px">حفظ / تنزيل</a>';
     foot += '</div>';
@@ -8924,12 +8957,15 @@ nav.tabs a svg{width:21px;height:21px}
     document.body.appendChild(ov);
     var close = function () { try { document.body.removeChild(ov); } catch (e) { } setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) { } }, 4000); };
     document.getElementById('pvClose').onclick = close;
+    var rp = document.getElementById('pvReplace');
+    if (rp) rp.onclick = function () { saveWithHandle(blob, filename); };
     var sh = document.getElementById('pvShare');
     if (sh) sh.onclick = function () {
       navigator.share({ files: [file], title: filename }).catch(function () { });
     };
   }
   function saveFile(blob, filename, label) {
+    if (canReplaceSave() && saveWithHandle(blob, filename)) return;
     var file = null;
     try { file = new File([blob], filename, { type: blob.type || 'application/octet-stream' }); } catch (e) { file = null; }
     var canShare = false;
@@ -9069,7 +9105,7 @@ nav.tabs a svg{width:21px;height:21px}
     previewBlob(blob, name, 'ملف: ' + name);
   }
   function exportJson() {
-    download(exportName('نسخة احتياطية', '.json'), JSON.stringify(S, null, 1));
+    download(backupName('.json'), JSON.stringify(S, null, 1));
   }
 
   /* ---------------- import ---------------- */
@@ -9538,7 +9574,7 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='233';
+window.BARANIK_BUILD='234';
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
