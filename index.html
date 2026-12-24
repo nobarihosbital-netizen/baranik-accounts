@@ -1697,6 +1697,9 @@ nav.tabs a svg{width:21px;height:21px}
       '</div>' +
       '<button class="chip" data-href="#/today" style="margin-top:8px">افتح شيت اليوم</button>' +
       '</div>';
+    // ملاحظات اليوم مكانها هنا في صافي (مش في شيت اليوم)
+    var dtn = dayTx(ui.todayDate || todayISO());
+    h += dayNotesHtml(dtn);
     h += '<div class="grid2" style="margin-top:10px">' +
       '<button class="card" data-href="#/labor" style="text-align:center;padding:16px 10px;cursor:pointer">' +
       '<div style="font-size:17px;font-weight:800">العمالة</div><div class="meta" style="margin-top:2px">حضور · سلف · مرتبات</div></button>' +
@@ -4706,7 +4709,6 @@ nav.tabs a svg{width:21px;height:21px}
       pill('خارجي اليوم', fmt(gtot('ext')), '#EAF2F7', '#CBDDE8', '#0B5B7A', '#0B5B7A') +
       pill('عدد حركات اليوم', String(log.length), '#F4F6F5', '#E1E8E5', '#1B2B27', '#6E7A74') +
       '</div>';
-    h += dayNotesHtml(t);
     h += dayLogBlock(t);
     h += '<div class="note" style="margin-top:14px;font-size:11px">كل الأرقام فوق محسوبة أوتوماتيك من الحركات المسجلة — أي حركة تضيفها بتظهر هنا وفي تقرير اليوم على طول من غير إدخال تاني.</div>';
     return h;
@@ -9469,7 +9471,7 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='231';
+window.BARANIK_BUILD='232';
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
