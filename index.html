@@ -310,6 +310,35 @@ nav.tabs a svg{width:21px;height:21px}
   .dtbl tfoot td{border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32;font-size:13px}
   .dtbl tfoot td.n{font-size:13px}
   .dred{color:#B3261E}
+  /* سجل اليوم بالتفصيل: كل حركة بسطرها */
+  .lrow{border:1px solid #E3EBE8;border-radius:12px;padding:10px 11px;margin-bottom:9px;background:#FCFDFC}
+  .lrow:last-child{margin-bottom:0}
+  .lrow-h{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .ltag{font-size:10px;font-weight:800;border-radius:20px;padding:2.5px 9px;white-space:nowrap}
+  .lname{flex:1;min-width:0;font-size:13px;font-weight:800;color:#1B2B27}
+  .lamt{font-size:13.5px;font-weight:800;direction:ltr;font-variant-numeric:tabular-nums;color:#0E3B32;white-space:nowrap}
+  .llines{margin-top:6px;border-top:1px dashed #EDF2F0;padding-top:5px}
+  .lline{font-size:11.5px;color:#42524C;line-height:1.65}
+  .lline b{color:#8A9994;font-weight:700}
+  .lmeta{font-size:10px;color:#98A6A1;margin-top:6px}
+  /* كارت لكل ملاحظة */
+  .ncard{border:1px solid #E6E1F0;border-radius:12px;padding:11px 12px;margin-bottom:9px;background:#FDFCFE}
+  .ncard:last-child{margin-bottom:0}
+  .ncard-t{font-size:13.5px;line-height:1.65;color:#1B2B27;font-weight:600;word-break:break-word}
+  .ncard-m{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:11px;color:#6E7A74}
+  .ncard-tag{background:#F2EEF8;color:#6B4E9E;border-radius:20px;padding:3px 9px;font-weight:800}
+  .ncard-d{background:#F4F6F5;color:#4A5C56;border-radius:20px;padding:3px 9px;direction:ltr;font-weight:700}
+  /* حركات اليوم كصفوف (مش جدول) عشان تبان على الموبايل */
+  .txgrp{display:flex;justify-content:space-between;align-items:center;margin:10px 0 2px;font-size:11.5px;font-weight:800}
+  .txgrp:first-child{margin-top:0}
+  .txrow{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid #F3F7F5}
+  .txrow:last-of-type{border-bottom:0}
+  .txrow .txm{flex:1;min-width:0}
+  .txrow .txp{font-size:12.5px;color:#1B2B27;font-weight:600}
+  .txrow .txd{font-size:10.5px;color:#8A9994;margin-top:1px}
+  .txrow .txa{font-size:13.5px;font-weight:800;direction:ltr;font-variant-numeric:tabular-nums;color:#0E3B32;white-space:nowrap}
+  .txfoot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #DEE8E4;margin-top:8px;padding-top:8px;font-size:12.5px;font-weight:800;color:#0E3B32}
+  .txfoot .a{direction:ltr;font-variant-numeric:tabular-nums}
   .dnote{display:flex;gap:8px;align-items:center;font-size:11.5px;padding:6px 0;border-bottom:1px solid #F3F7F5}
   .dnote:last-child{border-bottom:0}
   .dnote .b{color:#0E3B32;background:#EAF4F0;border-radius:10px;padding:1px 7px;font-size:10px;white-space:nowrap}
@@ -1438,6 +1467,8 @@ nav.tabs a svg{width:21px;height:21px}
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  // وقت التسجيل: بيتحفظ مع الحركة الجديدة عشان يبان في السجل بعدين
+  function newStamp(o) { if (o && !o.createdAt) { try { o.createdAt = new Date().toISOString(); } catch (e) { } } return o; }
 
   /* ---------------- icons ---------------- */
   var IC = {
@@ -1655,7 +1686,17 @@ nav.tabs a svg{width:21px;height:21px}
       h += '</div>';
     }
     h += '<div class="note" style="margin-top:10px">صافي المركز = أرصدة العملاء + المديونية الخارجية − متبقي الموردين. الأرقام كلها محسوبة من الحركات.</div>';
-    h += '<div class="actions" style="margin-top:12px"><button class="btn primary" data-href="#/today">تقرير اليوم</button></div>';
+    // تقرير اليوم بيتولد من هنا: نفس التصميم المرجعي + معاينة وحفظ PDF/Excel
+    h += '<div class="card" style="margin-top:12px">' +
+      '<div class="kv"><span class="k"><b>تقرير اليوم</b></span>' +
+      '<span class="v" style="font-size:12px;color:#6E7A74">' + d2s(ui.todayDate || todayISO()) + '</span></div>' +
+      '<div class="note" style="margin-top:4px">بيتولد أوتوماتيك من حركات اليوم — كل حركة بتفاصيلها + الملاحظات. معاينة وحفظ على طول.</div>' +
+      '<div class="actions" style="margin-top:10px">' +
+      '<button class="btn primary" id="dlTodayPdf">معاينة وحفظ PDF</button>' +
+      '<button class="btn ghost" id="dlToday">معاينة وحفظ Excel</button>' +
+      '</div>' +
+      '<button class="chip" data-href="#/today" style="margin-top:8px">افتح شيت اليوم</button>' +
+      '</div>';
     h += '<div class="grid2" style="margin-top:10px">' +
       '<button class="card" data-href="#/labor" style="text-align:center;padding:16px 10px;cursor:pointer">' +
       '<div style="font-size:17px;font-weight:800">العمالة</div><div class="meta" style="margin-top:2px">حضور · سلف · مرتبات</div></button>' +
@@ -3753,7 +3794,7 @@ nav.tabs a svg{width:21px;height:21px}
     for (var i = 0; i < S.labor.length; i++) if (S.labor[i].worker === workerId && S.labor[i].date === date) { idx = i; break; }
     if (!status) { if (idx >= 0) S.labor.splice(idx, 1); }
     else if (idx >= 0) S.labor[idx].status = status;
-    else S.labor.push({ id: uid(), worker: workerId, date: date, status: status });
+    else S.labor.push(newStamp({ id: uid(), worker: workerId, date: date, status: status }));
     save();
   }
   var AR_DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -3924,7 +3965,7 @@ nav.tabs a svg{width:21px;height:21px}
         if (row) {
           row.date = v.date; row.amount = B.num(v.amount); row.note = v.note;
         } else {
-          S.advances.push({ id: uid(), worker: wid, date: v.date, amount: B.num(v.amount), note: v.note });
+          S.advances.push(newStamp({ id: uid(), worker: wid, date: v.date, amount: B.num(v.amount), note: v.note }));
         }
         setTimeout(function () { dayMenu(String(v.date).slice(0, 10)); }, 60);
       },
@@ -4070,7 +4111,7 @@ nav.tabs a svg{width:21px;height:21px}
           return !(x.worker === workerId && String(x.date).slice(0, 10) === String(v.date).slice(0, 10));
         });
         if (B.num(v.hours) > 0) {
-          S.workerHours.push({ id: uid(), worker: workerId, date: v.date, hours: B.num(v.hours) });
+          S.workerHours.push(newStamp({ id: uid(), worker: workerId, date: v.date, hours: B.num(v.hours) }));
         }
       }
     });
@@ -4361,10 +4402,10 @@ nav.tabs a svg{width:21px;height:21px}
   function dayTx(dateISO) {
     var D = dateISO || todayISO();
     var groups = [];
-    function mk(key, title, color, rows) {
+    function mk(key, title, color, rows, noTotal) {
       var total = 0, paid = 0;
       rows.forEach(function (r) { total += B.c(r.amount); paid += B.c(r.paid); });
-      groups.push({ key: key, title: title, color: color, rows: rows, total: B.money(total), paid: B.money(paid) });
+      groups.push({ key: key, title: title, color: color, rows: rows, total: B.money(total), paid: B.money(paid), noTotal: !!noTotal });
     }
     var sales = [], collect = [];
     (S.sales || []).forEach(function (r) {
@@ -4414,6 +4455,27 @@ nav.tabs a svg{width:21px;height:21px}
       ext.push({ party: r.person || r.name || '', desc: (r.customer ? 'لـ ' + r.customer : '') + (r.desc ? ' · ' + r.desc : ''), amount: B.money(B.c(B.num(r.count) * B.num(r.buyPrice))), paid: r.paidToParty || 0 });
     });
     mk('ext', 'خارجي', '#0B5B7A', ext);
+    // العمالة والحضور: الحضور/الغياب/نص اليوم والإضافي والخصم/الإضافة بتظهر كلها كتفاصيل
+    var lab = [];
+    function wname(id) {
+      var w = (S.workers || []).filter(function (x) { return x.id === id; })[0];
+      return w ? w.name : 'عامل';
+    }
+    (S.labor || []).forEach(function (r) {
+      if (String(r.date || '').slice(0, 10) !== D) return;
+      var st = r.status === 'present' ? 'حضور' : r.status === 'absent' ? 'غياب' : r.status === 'half' ? 'نص يوم' : '';
+      if (!st) return;
+      lab.push({ party: wname(r.worker), desc: st + (r.note ? ' · ' + r.note : ''), amount: 0, paid: 0 });
+    });
+    (S.workerHours || []).forEach(function (r) {
+      if (String(r.date || '').slice(0, 10) !== D) return;
+      lab.push({ party: wname(r.worker), desc: 'إضافي ' + fmtNum(r.hours) + ' ساعة', amount: 0, paid: 0 });
+    });
+    (S.workerExtras || []).forEach(function (r) {
+      if (String(r.date || r.month || '').slice(0, 10) !== D) return;
+      lab.push({ party: wname(r.worker), desc: (r.kind === 'discount' ? 'خصم' : 'إضافة') + (r.note ? ' · ' + r.note : ''), amount: B.num(r.amount), paid: 0 });
+    });
+    mk('labor', 'عمالة وحضور', '#A4562A', lab, true);
 
     // الملاحظات ثابتة: بتفضل ظاهرة كلها بتواريخها (الأحدث الأول) لحد ما تتمسح — من غير فلتر تاريخ
     var notes = [];
@@ -4430,10 +4492,164 @@ nav.tabs a svg{width:21px;height:21px}
     });
 
     var grand = 0, grandPaid = 0;
-    groups.forEach(function (g) { if (g.key !== 'collect') { grand += B.c(g.total); grandPaid += B.c(g.paid); } });
+    groups.forEach(function (g) { if (g.key !== 'collect' && !g.noTotal) { grand += B.c(g.total); grandPaid += B.c(g.paid); } });
     return { date: D, groups: groups, notes: notes, grand: B.money(grand), grandPaid: B.money(grandPaid) };
   }
   // حركات اليوم: تجميع حسب النوع من dayTx
+  function timeOf(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    var h = d.getHours(), ap = h >= 12 ? 'م' : 'ص';
+    h = h % 12; if (h === 0) h = 12;
+    return arDigits(String(h).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')) + ' ' + ap;
+  }
+  /* سجل اليوم بالتفصيل: كل حركة لوحدها بكل تفاصيلها، الأحدث الأول */
+  function dayLog(D) {
+    var out = [];
+    function wname(id) {
+      var w = (S.workers || []).filter(function (x) { return x.id === id; })[0];
+      return w ? w.name : 'عامل';
+    }
+    function det(k, v) {
+      if (v === undefined || v === null || v === '') return null;
+      return { k: k, v: String(v) };
+    }
+    function add(o) {
+      o.dets = (o.dets || []).filter(Boolean);
+      o.date = o.date || D;
+      o.time = timeOf(o.createdAt);
+      o._i = out.length;
+      out.push(o);
+    }
+    (S.sales || []).forEach(function (r) {
+      if (String(r.date || '').slice(0, 10) !== D) return;
+      var sup = String(r.supplier || '').trim();
+      if (sup === 'تصفيه') return;
+      if (sup === 'تنزيل') {
+        if (B.c(r.paid) !== 0) add({ kind: 'تنزيل', bg: '#2E6B57', col: '#EAF4F0', party: r.customer, amt: B.num(r.paid),
+          src: 'تنزيل', note: r.desc || '', createdAt: r.createdAt,
+          dets: [det('البيان', r.desc || 'دفعة تنزيل'), det('المصدر', 'تنزيل')] });
+        return;
+      }
+      var dets = [];
+      if (B.num(r.count)) dets.push(det('الكمية', fmtNum(r.count) + ' برنيكة'));
+      if (B.num(r.unitPrice)) dets.push(det('سعر البرنيكة', fmt(B.num(r.unitPrice))));
+      if (r.roll && String(r.roll) !== '0') dets.push(det('البرانيك', 'برنيكة ' + r.roll));
+      dets.push(det('المصدر', sup || 'مصنع'));
+      if (r.desc) dets.push(det('ملاحظة', r.desc));
+      if (B.num(r.paid)) dets.push(det('المدفوع مع الحركة', fmt(B.num(r.paid))));
+      if (B.num(r.writeOff)) dets.push(det('خصم/فصال', fmt(B.num(r.writeOff))));
+      if (B.num(r.freight)) dets.push(det('نولون', fmt(B.num(r.freight))));
+      if (B.num(r.advance)) dets.push(det('سلف عربيه', fmt(B.num(r.advance))));
+      add({ kind: 'مبيعات', bg: '#0E3B32', col: '#F3E3B0', party: r.customer, amt: B.saleTotal(r),
+        src: sup || 'مصنع', note: r.desc || '', createdAt: r.createdAt, dets: dets });
+      if (B.num(r.paid) !== 0) add({ kind: 'تحصيل', bg: '#2E6B57', col: '#EAF4F0', party: r.customer, amt: B.num(r.paid),
+        src: sup || 'مصنع', note: 'دفعة على حركة مبيعات', createdAt: r.createdAt,
+        dets: [det('على حركة', 'مبيعات'), det('المصدر', sup || 'مصنع'), det('ملاحظة', 'دفعة على حركة مبيعات')] });
+      if (B.num(r.writeOff) !== 0) add({ kind: 'خصم/فصال', bg: '#6B4E9E', col: '#F2EEF8', party: r.customer, amt: B.num(r.writeOff),
+        src: sup || 'مصنع', note: 'خصم على حركة مبيعات', createdAt: r.createdAt,
+        dets: [det('على حركة', 'مبيعات'), det('المصدر', sup || 'مصنع')] });
+    });
+    (S.raw || []).forEach(function (r) {
+      if (String(r.date || '').slice(0, 10) !== D) return;
+      var dets = [det('الكمية', fmtNum(r.weight, 2) + ' كجم'), det('سعر الكيلو', fmt(B.num(r.pricePerKg))),
+        det('المصدر', r.supplier || ''), det('ملاحظة', r.notes || r.note || '')];
+      if (B.num(r.paid)) dets.push(det('المدفوع', fmt(B.num(r.paid))));
+      add({ kind: 'مشتريات خامة', bg: '#8A6A12', col: '#FBF4E2', party: r.supplier, amt: B.rawTotal(r),
+        src: r.supplier || '', note: r.notes || r.note || '', createdAt: r.createdAt, dets: dets });
+    });
+    (S.truck || []).forEach(function (r) {
+      if (String(r.date || '').slice(0, 10) !== D) return;
+      var dets = [det('المورد', r.supplier || ''), det('ملاحظة', r.note || '')];
+      if (B.num(r.advance)) dets.push(det('سلفه', fmt(B.num(r.advance))));
+      add({ kind: 'نولون', bg: '#7A4E1D', col: '#F7EEE3', party: truckName(r), amt: B.num(r.freight),
+        src: r.supplier || '', note: r.note || '', createdAt: r.createdAt, dets: dets });
+    });
+    (S.truckPay || []).forEach(function (r) {
+      if (String(r.date || '').slice(0, 10) !== D) return;
+      add({ kind: 'تصفية نولون', bg: '#7A4E1D', col: '#F7EEE3', party: r.person || truckName(r), amt: B.num(r.amount),
+        note: r.note || '', createdAt: r.createdAt, dets: [det('ملاحظة', r.note || ''), det('النوع', 'تصفية حساب عربية')] });
+    });
+    (S.expenses || []).forEach(function (r) {
+      if (String(r.date || '').slice(0, 10) !== D) return;
+      add({ kind: 'مصروف', bg: '#B3261E', col: '#FDF1EF', party: r.type || r.name, amt: B.num(r.amount),
+        note: r.note || '', createdAt: r.createdAt,
+        dets: [det('مدفوع لـ', r.paidTo || ''), det('ملاحظة', r.note || ''), det('المصدر', 'خزنة')] });
+    });
+    (S.advances || []).forEach(function (r) {
+      if (String(r.date || '').slice(0, 10) !== D) return;
+      add({ kind: 'سلفة', bg: '#6B4E9E', col: '#F2EEF8', party: wname(r.worker), amt: B.num(r.amount),
+        note: r.note || '', createdAt: r.createdAt,
+        dets: [det('الجهة', wname(r.worker)), det('ملاحظة', r.note || '')] });
+    });
+    (S.labor || []).forEach(function (r) {
+      if (String(r.date || '').slice(0, 10) !== D) return;
+      var st = r.status === 'present' ? 'حضور' : r.status === 'absent' ? 'غياب' : r.status === 'half' ? 'نص يوم' : '';
+      if (!st) return;
+      add({ kind: 'حضور', bg: '#A4562A', col: '#FBEEE6', party: wname(r.worker), amt: null,
+        note: st, createdAt: r.createdAt, dets: [det('الحالة', st), det('ملاحظة', r.note || '')] });
+    });
+    (S.workerHours || []).forEach(function (r) {
+      if (String(r.date || '').slice(0, 10) !== D) return;
+      add({ kind: 'إضافي', bg: '#A4562A', col: '#FBEEE6', party: wname(r.worker), amt: null,
+        createdAt: r.createdAt, dets: [det('ساعات إضافي', fmtNum(r.hours) + ' ساعة')] });
+    });
+    (S.workerExtras || []).forEach(function (r) {
+      if (String(r.date || r.month || '').slice(0, 10) !== D) return;
+      var kind = r.kind === 'discount' ? 'خصم' : 'إضافة';
+      add({ kind: kind, bg: '#A4562A', col: '#FBEEE6', party: wname(r.worker), amt: B.num(r.amount),
+        note: r.note || '', createdAt: r.createdAt, dets: [det('النوع', kind), det('ملاحظة', r.note || '')] });
+    });
+    (S.ext || []).forEach(function (r) {
+      if (String(r.date || '').slice(0, 10) !== D) return;
+      var dets = [];
+      if (B.num(r.count)) dets.push(det('الكمية', fmtNum(r.count) + ' برنيكة'));
+      if (B.num(r.buyPrice)) dets.push(det('سعر الشراء', fmt(B.num(r.buyPrice))));
+      if (B.num(r.sellPrice)) dets.push(det('سعر البيع', fmt(B.num(r.sellPrice))));
+      if (r.roll && String(r.roll) !== '0') dets.push(det('البرانيك', 'برنيكة ' + r.roll));
+      dets.push(det('المصدر', 'خارجي'));
+      if (r.customer) dets.push(det('العميل', r.customer));
+      if (r.desc) dets.push(det('ملاحظة', r.desc));
+      if (B.num(r.paidToParty)) dets.push(det('مدفوع للمورد', fmt(B.num(r.paidToParty))));
+      if (B.num(r.paidFromCustomer)) dets.push(det('مدفوع من العميل', fmt(B.num(r.paidFromCustomer))));
+      var extAmt = B.extSell(r) || B.extTotal(r);
+      add({ kind: 'خارجي', bg: '#0B5B7A', col: '#EAF2F7', party: r.person || r.name, amt: extAmt ? extAmt : null,
+        src: 'خارجي', note: r.desc || '', createdAt: r.createdAt, dets: dets });
+    });
+    (S.extPay || []).forEach(function (r) {
+      if (String(r.date || '').slice(0, 10) !== D) return;
+      add({ kind: 'سداد خارجي', bg: '#0B5B7A', col: '#EAF2F7', party: r.person || '', amt: B.num(r.amount),
+        note: r.note || '', createdAt: r.createdAt,
+        dets: [det('الجهة', r.person || ''), det('ملاحظة', r.note || ''), det('النوع', 'دفعة لمورد خارجي')] });
+    });
+    out.sort(function (a, b) {
+      var ta = a.createdAt ? Date.parse(a.createdAt) : 0, tb = b.createdAt ? Date.parse(b.createdAt) : 0;
+      if (ta !== tb) return tb - ta;
+      return b._i - a._i;
+    });
+    return out;
+  }
+  function dayLogBlock(t) {
+    var list = dayLog(t.date);
+    var h = dblkOpen('c-green', 'سجل اليوم بالتفصيل', list.length + ' حركة');
+    if (!list.length) return h + '<div class="empty">مفيش حركات مسجلة في اليوم ده.</div></div></div>';
+    list.forEach(function (e) {
+      h += '<div class="lrow"><div class="lrow-h">' +
+        '<span class="ltag" style="background:' + e.bg + ';color:' + e.col + '">' + esc(e.kind) + '</span>' +
+        '<span class="lname">' + esc(e.party || '—') + '</span>' +
+        (e.amt === null || e.amt === undefined ? '' : '<span class="lamt">' + fmt(e.amt) + '</span>') +
+        '</div>';
+      if (e.dets.length) {
+        h += '<div class="llines">';
+        e.dets.forEach(function (d) { h += '<div class="lline"><b>' + esc(d.k) + ':</b> ' + esc(d.v) + '</div>'; });
+        h += '</div>';
+      }
+      h += '<div class="lmeta">التاريخ: ' + d2s(e.date) + (e.time ? ' · اتسجلت ' + e.time : '') + '</div></div>';
+    });
+    h += '<div class="txfoot"><span>إجمالي حركات اليوم (بدون التحصيلات والعمالة)</span><span class="a">' + fmt(t.grand) + '</span></div>';
+    return h + '</div></div>';
+  }
   function dayTxRows(t) {
     var out = [], count = 0;
     (t.groups || []).forEach(function (g) {
@@ -4449,102 +4665,50 @@ nav.tabs a svg{width:21px;height:21px}
   function dblkOpen(cls, title, count) {
     return '<div class="dblk ' + cls + '"><h3>' + title + '<span>' + count + '</span></h3><div class="dbody">';
   }
-  function dayTxBlock(t) {
-    var x = dayTxRows(t);
-    var h = dblkOpen('c-green', 'حركات اليوم', x.count + ' حركة');
-    if (!x.count) return h + '<div class="empty">مفيش حركات مسجلة في اليوم ده.</div></div></div>';
-    h += '<table class="dtbl"><thead><tr><th style="width:90px">النوع</th><th>البيان</th><th style="text-align:right">المبلغ</th></tr></thead><tbody>';
-    x.rows.forEach(function (r) {
-      if (r.type === 'g') {
-        h += '<tr><td colspan="3" style="padding:8px 4px 3px"><span style="font-weight:800;color:' + r.color + ';font-size:11.5px">' + esc(r.title) + '</span>' +
-          '<span style="font-size:10px;color:#8A9994;margin-inline-start:6px">' + r.n + ' حركة</span></td></tr>';
-      } else {
-        h += '<tr><td></td><td><div>' + esc(r.party) + '</div>' +
-          (r.desc ? '<div style="font-size:10px;color:#8A9994">' + esc(r.desc) + '</div>' : '') + '</td>' +
-          '<td class="n">' + fmt(r.amt) + '</td></tr>';
-      }
-    });
-    h += '</tbody><tfoot><tr><td colspan="2">إجمالي حركات اليوم (بدون التحصيلات)</td><td class="n">' + fmt(t.grand) + '</td></tr></tfoot></table>';
-    return h + '</div></div>';
-  }
   function dayNotesHtml(t) {
     var h = dblkOpen('c-purple', 'ملاحظات اليوم', t.notes.length + ' ملاحظة');
-    if (!t.notes.length) h += '<div class="empty">مفيش ملاحظات مسجلة.</div>';
-    else {
-      t.notes.forEach(function (n) {
-        h += '<div class="dnote"><span class="b">' + esc(n.src) + '</span><span class="t">' + esc(n.text) + '</span>' +
-          '<span class="dt">' + (n.date ? d2s(n.date) : '—') + '</span></div>';
-      });
-    }
+    if (!t.notes.length) return h + '<div class="empty">مفيش ملاحظات مسجلة.</div></div></div>';
+    t.notes.forEach(function (n) {
+      h += '<div class="ncard"><div class="ncard-t">' + esc(n.text) + '</div>' +
+        '<div class="ncard-m"><span class="ncard-tag">' + esc(n.src) + '</span>' +
+        (n.date ? '<span class="ncard-d">' + d2s(n.date) + '</span>' : '') +
+        '</div></div>';
+    });
     return h + '</div></div>';
   }
   function viewToday() {
-    var d = todayData();
     var t = dayTx(ui.todayDate || todayISO());
     function pill(label, val, bg, bd, col, lblCol) {
       return '<div class="dpill" style="background:' + bg + ';border-color:' + bd + '">' +
         '<div class="l" style="color:' + (lblCol || '#6E7A74') + '">' + label + '</div>' +
         '<div class="v" style="color:' + col + '">' + val + '</div></div>';
     }
-    var h = '<div class="card"><div class="kv"><span class="k"><b>تقرير اليوم</b></span>' +
+    function gtot(key) {
+      var g = (t.groups || []).filter(function (x) { return x.key === key; })[0];
+      return g ? g.total : 0;
+    }
+    var log = dayLog(t.date);
+    var h = '<div class="card"><div class="kv"><span class="k"><b>شيت اليوم</b></span>' +
       '<span class="v" style="display:flex;gap:6px;align-items:center">' +
       '<button class="chip" data-href="#/dailyreview">مراجعة اليوم</button>' +
       '<input type="date" id="dayDate" value="' + t.date + '" style="border:1px solid #cfdcd8;border-radius:8px;padding:4px 8px;font-family:inherit"></span></div>' +
       '<div class="note" style="margin-top:6px">' + nowLine() + '</div></div>';
     h += '<div class="actions" style="margin-top:10px"><button class="btn primary" id="dlToday">معاينة وحفظ Excel</button>' +
       '<button class="btn ghost" id="dlTodayPdf">معاينة وحفظ PDF</button></div>';
+    // أرقام اليوم كلها محسوبة أوتوماتيك من حركات اليوم
     h += '<div class="dstrip">' +
-      pill('مديونية العملاء', fmt(d.customersTotal), '#FDF6E3', '#EBD9A4', '#B3261E', '#8A6A12') +
-      pill('متبقي الموردين', fmt(d.suppliersTotal), '#E9F3EE', '#C3DED1', '#0E3B32', '#2E6B57') +
-      pill('مستحق للمصانع المورّدة', fmt(d.extFactoriesTotal), '#0E3B32', '#0E3B32', '#F3E3B0', '#C9A227') +
-      pill('عدد الملاحظات', String(t.notes.length), '#EAF4F0', '#CFE3DA', '#0E3B32', '#2E6B57') +
+      pill('مبيعات اليوم', fmt(gtot('sales')), '#E9F3EE', '#C3DED1', '#0E3B32', '#2E6B57') +
+      pill('تحصيلات اليوم', fmt(gtot('collect')), '#EAF4F0', '#CFE3DA', '#2E6B57', '#2E6B57') +
+      pill('مشتريات خامة', fmt(gtot('raw')), '#FBF4E2', '#EBD9A4', '#8A6A12', '#8A6A12') +
+      pill('نولون اليوم', fmt(gtot('truck')), '#F7EEE3', '#E3CDB4', '#7A4E1D', '#7A4E1D') +
+      pill('مصروفات اليوم', fmt(gtot('expenses')), '#FDF1EF', '#F0D5D0', '#B3261E', '#B3261E') +
+      pill('سلف عمال', fmt(gtot('advances')), '#F2EEF8', '#DDD3EC', '#6B4E9E', '#6B4E9E') +
+      pill('خارجي اليوم', fmt(gtot('ext')), '#EAF2F7', '#CBDDE8', '#0B5B7A', '#0B5B7A') +
+      pill('عدد حركات اليوم', String(log.length), '#F4F6F5', '#E1E8E5', '#1B2B27', '#6E7A74') +
       '</div>';
-    // العمود الأول: العملاء
-    var left = dblkOpen('c-red', 'العملاء اللي عليهم فلوس', d.customers.length + ' حساب');
-    if (!d.customers.length) left += '<div class="empty">مفيش عملاء عليهم متبقي.</div>';
-    else {
-      left += '<table class="dtbl"><thead><tr><th>العميل</th><th style="text-align:right">الإجمالي اللي عليه</th></tr></thead><tbody>';
-      d.customers.forEach(function (x) {
-        left += '<tr><td>' + esc(x.name) + '</td><td class="n dred">' + fmt(x.remaining) + '</td></tr>';
-      });
-      left += '</tbody><tfoot><tr><td>الإجمالي</td><td class="n">' + fmt(d.customersTotal) + '</td></tr></tfoot></table>';
-    }
-    left += '</div></div>';
-    // العمود التاني: الخامة + الشغل الخارجي
-    var right = dblkOpen('c-gold', 'الخامة (موردين عليهم متبقي)', d.suppliers.length + ' حساب');
-    if (!d.suppliers.length) right += '<div class="empty">مفيش متبقي للموردين.</div>';
-    else {
-      var supW = 0;
-      d.suppliers.forEach(function (x) { supW += Number(x.weight) || 0; });
-      right += '<table class="dtbl"><thead><tr><th>المورد</th><th style="text-align:right">الكمية (كجم)</th><th style="text-align:right">المتبقي</th></tr></thead><tbody>';
-      d.suppliers.forEach(function (x) {
-        right += '<tr><td>' + esc(x.name) + '</td><td class="n" style="font-weight:400;color:#5C6B65">' + fmtNum(x.weight, 2) + '</td>' +
-          '<td class="n dred">' + fmt(x.remaining) + '</td></tr>';
-      });
-      right += '</tbody><tfoot><tr><td>الإجمالي</td><td class="n">' + fmtNum(supW, 2) + '</td>' +
-        '<td class="n">' + fmt(d.suppliersTotal) + '</td></tr></tfoot></table>';
-    }
-    right += '</div></div>';
-    right += dblkOpen('c-blue', 'الشغل الخارجي — مستحق للمصانع المورّدة', d.extFactories.length + ' مصنع');
-    if (!d.extFactories.length) right += '<div class="empty">مفيش مستحق للمصانع المورّدة.</div>';
-    else {
-      var eb = 0, ep = 0;
-      d.extFactories.forEach(function (x) { eb += Number(x.buy) || 0; ep += Number(x.paid) || 0; });
-      right += '<table class="dtbl"><thead><tr><th>المصنع</th><th style="text-align:right">الشراء</th><th style="text-align:right">المدفوع</th><th style="text-align:right">المستحق</th></tr></thead><tbody>';
-      d.extFactories.forEach(function (x) {
-        right += '<tr><td>' + esc(x.name) + '</td>' +
-          '<td class="n" style="font-weight:400;color:#5C6B65">' + fmt(B.money(x.buy)) + '</td>' +
-          '<td class="n" style="font-weight:400;color:#5C6B65">' + fmt(B.money(x.paid)) + '</td>' +
-          '<td class="n dred">' + fmt(B.money(x.net)) + '</td></tr>';
-      });
-      right += '</tbody><tfoot><tr><td>الإجمالي</td><td class="n">' + fmt(B.money(eb)) + '</td>' +
-        '<td class="n">' + fmt(B.money(ep)) + '</td><td class="n">' + fmt(d.extFactoriesTotal) + '</td></tr></tfoot></table>';
-    }
-    right += '</div></div>';
-    h += '<div class="dgrid"><div>' + left + '</div><div>' + right + '</div></div>';
-    h += dayTxBlock(t);
     h += dayNotesHtml(t);
-    h += '<div class="note" style="margin-top:14px;font-size:11px">الأرقام محسوبة من الحركات المسجلة · بيظهر بس الحسابات اللي عليها رصيد · الدفعات بتتخصم من رصيد المصنع.</div>';
+    h += dayLogBlock(t);
+    h += '<div class="note" style="margin-top:14px;font-size:11px">كل الأرقام فوق محسوبة أوتوماتيك من الحركات المسجلة — أي حركة تضيفها بتظهر هنا وفي تقرير اليوم على طول من غير إدخال تاني.</div>';
     return h;
   }
   function todayHtml() {
@@ -4580,99 +4744,53 @@ nav.tabs a svg{width:21px;height:21px}
         '<div style="font-size:9.5px;color:' + (lblCol || '#6E7A74') + ';font-weight:700">' + label + '</div>' +
         '<div style="font-size:18px;font-weight:800;color:' + col + ';direction:ltr;text-align:right;font-variant-numeric:tabular-nums;margin-top:1px">' + val + '</div></div></td>';
     }
+    function gt(k) {
+      var g = (t.groups || []).filter(function (x) { return x.key === k; })[0];
+      return g ? g.total : 0;
+    }
+    var logN = dayLog(t.date).length;
     h += '<table style="width:100%;border-collapse:collapse;margin-top:8px"><tr>' +
-      pc('مديونية العملاء', fmt(d.customersTotal), '#FDF6E3', '#EBD9A4', '#B3261E', '#8A6A12') +
-      pc('متبقي الموردين', fmt(d.suppliersTotal), '#E9F3EE', '#C3DED1', '#0E3B32', '#2E6B57') +
-      pc('مستحق للمصانع المورّدة', fmt(d.extFactoriesTotal), '#0E3B32', '#0E3B32', '#F3E3B0', '#C9A227') +
-      pc('عدد الملاحظات', String(t.notes.length), '#EAF4F0', '#CFE3DA', '#0E3B32', '#2E6B57') +
+      pc('مبيعات اليوم', fmt(gt('sales')), '#E9F3EE', '#C3DED1', '#0E3B32', '#2E6B57') +
+      pc('تحصيلات اليوم', fmt(gt('collect')), '#EAF4F0', '#CFE3DA', '#2E6B57', '#2E6B57') +
+      pc('مصروفات اليوم', fmt(gt('expenses')), '#FDF1EF', '#F0D5D0', '#B3261E', '#B3261E') +
+      pc('عدد حركات اليوم', String(logN), '#F2EEF8', '#DDD3EC', '#6B4E9E', '#6B4E9E') +
       '</tr></table>';
-    // العمود الأول: العملاء
-    var left = blk(RED, 'العملاء اللي عليهم فلوس', d.customers.length + ' حساب');
-    if (!d.customers.length) left += '<div style="font-size:9.5px;color:#777">لا يوجد.</div>';
-    else {
-      left += '<table style="width:100%;border-collapse:collapse"><thead><tr>' +
-        '<th style="' + th + '">العميل</th><th style="' + th + ';text-align:right">الإجمالي اللي عليه</th></tr></thead><tbody>';
-      d.customers.forEach(function (x) {
-        left += '<tr><td style="' + td + '">' + esc(x.name) + '</td>' +
-          '<td style="' + tdn + ';color:#B3261E">' + fmt(x.remaining) + '</td></tr>';
-      });
-      left += '</tbody><tfoot><tr><td style="' + td + ';border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32">إجمالي مديونية العملاء</td>' +
-        '<td style="' + tdn + ';border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32">' + fmt(d.customersTotal) + '</td></tr></tfoot></table>';
-    }
-    left += '</div></div>';
-    // العمود التاني: الخامة + الشغل الخارجي
-    var supW = 0;
-    d.suppliers.forEach(function (x) { supW += Number(x.weight) || 0; });
-    var right = blk(GOLD, 'الخامة (موردين عليهم متبقي)', d.suppliers.length + ' حساب');
-    if (!d.suppliers.length) right += '<div style="font-size:9.5px;color:#777">لا يوجد.</div>';
-    else {
-      right += '<table style="width:100%;border-collapse:collapse"><thead><tr>' +
-        '<th style="' + th + '">المورد</th><th style="' + th + ';text-align:right">الكمية (كجم)</th><th style="' + th + ';text-align:right">المتبقي</th></tr></thead><tbody>';
-      d.suppliers.forEach(function (x) {
-        right += '<tr><td style="' + td + '">' + esc(x.name) + '</td>' +
-          '<td style="' + td + ';direction:ltr;text-align:right;font-variant-numeric:tabular-nums;color:#5C6B65">' + fmtNum(x.weight, 2) + '</td>' +
-          '<td style="' + tdn + ';color:#B3261E">' + fmt(x.remaining) + '</td></tr>';
-      });
-      right += '</tbody><tfoot><tr><td style="' + td + ';border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32">الإجمالي</td>' +
-        '<td style="' + td + ';border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32;direction:ltr;text-align:right;font-variant-numeric:tabular-nums">' + fmtNum(supW, 2) + '</td>' +
-        '<td style="' + tdn + ';border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32">' + fmt(d.suppliersTotal) + '</td></tr></tfoot></table>';
-    }
-    right += '</div></div>';
-    var eb = 0, ep = 0;
-    d.extFactories.forEach(function (x) { eb += Number(x.buy) || 0; ep += Number(x.paid) || 0; });
-    right += '<div style="margin-top:14px">' + blk(BLUE, 'الشغل الخارجي — مستحق للمصانع المورّدة', d.extFactories.length + ' مصنع');
-    if (!d.extFactories.length) right += '<div style="font-size:9.5px;color:#777">لا يوجد.</div>';
-    else {
-      right += '<table style="width:100%;border-collapse:collapse"><thead><tr>' +
-        '<th style="' + th + '">المصنع</th><th style="' + th + ';text-align:right">الشراء</th><th style="' + th + ';text-align:right">المدفوع</th><th style="' + th + ';text-align:right">المستحق</th></tr></thead><tbody>';
-      d.extFactories.forEach(function (x) {
-        right += '<tr><td style="' + td + '">' + esc(x.name) + '</td>' +
-          '<td style="' + td + ';direction:ltr;text-align:right;font-variant-numeric:tabular-nums;color:#5C6B65">' + fmt(B.money(x.buy)) + '</td>' +
-          '<td style="' + td + ';direction:ltr;text-align:right;font-variant-numeric:tabular-nums;color:#5C6B65">' + fmt(B.money(x.paid)) + '</td>' +
-          '<td style="' + tdn + ';color:#B3261E">' + fmt(B.money(x.net)) + '</td></tr>';
-      });
-      right += '</tbody><tfoot><tr><td style="' + td + ';border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32">الإجمالي</td>' +
-        '<td style="' + td + ';border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32;direction:ltr;text-align:right;font-variant-numeric:tabular-nums">' + fmt(B.money(eb)) + '</td>' +
-        '<td style="' + td + ';border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32;direction:ltr;text-align:right;font-variant-numeric:tabular-nums">' + fmt(B.money(ep)) + '</td>' +
-        '<td style="' + tdn + ';border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32">' + fmt(d.extFactoriesTotal) + '</td></tr></tfoot></table>';
-    }
-    right += '</div></div></div>';
-    h += '<table style="width:100%;border-collapse:separate;border-spacing:14px 0;margin:6px -14px 0"><tr>' +
-      '<td style="width:50%;vertical-align:top;padding:0">' + left + '</td>' +
-      '<td style="width:50%;vertical-align:top;padding:0">' + right + '</td></tr></table>';
-    // حركات اليوم
-    var xr = dayTxRows(t);
-    h += '<div style="margin-top:14px">' + blk(GREEN, 'حركات اليوم', xr.count + ' حركة');
-    if (!xr.count) h += '<div style="font-size:9.5px;color:#777">لا يوجد.</div>';
-    else {
-      h += '<table style="width:100%;border-collapse:collapse"><thead><tr>' +
-        '<th style="' + th + ';width:74px">النوع</th><th style="' + th + '">البيان</th><th style="' + th + ';text-align:right;width:120px">المبلغ</th></tr></thead><tbody>';
-      xr.rows.forEach(function (r) {
-        if (r.type === 'g') {
-          h += '<tr><td colspan="3" style="padding:8px 5px 2px"><span style="font-weight:800;color:' + r.color + ';font-size:11px">' + esc(r.title) + '</span>' +
-            '<span style="font-size:9px;color:#8A9994;margin-inline-start:6px">' + r.n + ' حركة</span></td></tr>';
-        } else {
-          h += '<tr><td style="' + td + '"></td><td style="' + td + '">' + esc(r.party) +
-            (r.desc ? '<div style="font-size:9px;color:#8A9994">' + esc(r.desc) + '</div>' : '') + '</td>' +
-            '<td style="' + tdn + '">' + fmt(r.amt) + '</td></tr>';
-        }
-      });
-      h += '</tbody><tfoot><tr><td colspan="2" style="' + td + ';border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32">إجمالي حركات اليوم (بدون التحصيلات)</td>' +
-        '<td style="' + tdn + ';border-top:1px solid #DEE8E4;border-bottom:0;font-weight:800;color:#0E3B32">' + fmt(t.grand) + '</td></tr></tfoot></table>';
-    }
-    h += '</div></div>';
     // ملاحظات اليوم
     h += '<div style="margin-top:14px">' + blk(PURPLE, 'ملاحظات اليوم', t.notes.length + ' ملاحظة');
     if (!t.notes.length) h += '<div style="font-size:9.5px;color:#777">لا يوجد.</div>';
     else {
-      h += '<table style="width:100%;border-collapse:collapse"><thead><tr>' +
-        '<th style="' + th + '">النص</th><th style="' + th + ';text-align:right">المصدر</th><th style="' + th + ';text-align:right">التاريخ</th></tr></thead><tbody>';
+      h += '<table style="width:100%;border-collapse:collapse"><tbody>';
       t.notes.forEach(function (n) {
-        h += '<tr><td style="' + td + '">' + esc(n.text) + '</td>' +
-          '<td style="' + td + ';color:#4A5C56">' + esc(n.src) + '</td>' +
-          '<td style="' + td + ';direction:ltr;text-align:right;color:#4A5C56">' + (n.date ? d2s(n.date) : '—') + '</td></tr>';
+        h += '<tr><td style="padding:8px 6px;border-bottom:1px solid #F1F5F3">' +
+          '<div style="font-size:12px;font-weight:700;color:#1B2B27;line-height:1.55">' + esc(n.text) + '</div>' +
+          '<div style="font-size:9px;color:#7C8B85;margin-top:3px">' +
+          '<span style="background:#F2EEF8;color:#6B4E9E;border-radius:9px;padding:1px 7px;font-weight:800">' + esc(n.src) + '</span>' +
+          '<span style="margin-inline-start:7px">التاريخ: <span style="direction:ltr;display:inline-block">' + (n.date ? d2s(n.date) : '—') + '</span></span>' +
+          '</div></td></tr>';
       });
       h += '</tbody></table>';
+    }
+    h += '</div></div>';
+    // سجل اليوم بالتفصيل — كل حركة بسطرها
+    var logList = dayLog(t.date);
+    h += '<div style="margin-top:14px">' + blk(GREEN, 'سجل اليوم بالتفصيل', logList.length + ' حركة');
+    if (!logList.length) h += '<div style="font-size:9.5px;color:#777">لا يوجد.</div>';
+    else {
+      h += '<table style="width:100%;border-collapse:collapse"><tbody>';
+      logList.forEach(function (e) {
+        h += '<tr><td style="padding:7px 6px;border-bottom:1px solid #F1F5F3">' +
+          '<table style="width:100%;border-collapse:collapse"><tr><td style="vertical-align:top;padding:0">' +
+          '<span style="background:' + e.bg + ';color:' + e.col + ';border-radius:9px;padding:1.5px 7px;font-size:9px;font-weight:800">' + esc(e.kind) + '</span>' +
+          '<span style="font-size:12px;font-weight:800;color:#1B2B27;margin-inline-start:7px">' + esc(e.party || '—') + '</span></td>' +
+          (e.amt === null || e.amt === undefined ? '' : '<td style="text-align:left;width:110px;padding:0;font-size:12px;font-weight:800;color:#0E3B32;direction:ltr;font-variant-numeric:tabular-nums">' + fmt(e.amt) + '</td>') +
+          '</tr></table>' +
+          (e.dets.length ? '<div style="font-size:9.5px;color:#42524C;margin-top:3px;line-height:1.6">' +
+            e.dets.map(function (d) { return '<span style="color:#8A9994">' + esc(d.k) + ':</span> ' + esc(d.v); }).join(' &nbsp;·&nbsp; ') + '</div>' : '') +
+          '<div style="font-size:8.5px;color:#98A6A1;margin-top:3px">التاريخ: ' + d2s(e.date) + (e.time ? ' · اتسجلت ' + e.time : '') + '</div>' +
+          '</td></tr>';
+      });
+      h += '</tbody></table>';
+      h += '<div style="border-top:1px solid #DEE8E4;margin-top:6px;padding-top:6px;font-size:10.5px;font-weight:800;color:#0E3B32">إجمالي حركات اليوم (بدون التحصيلات والعمالة): <span style="direction:ltr">' + fmt(t.grand) + '</span></div>';
     }
     h += '</div></div>';
     h += '<div style="padding:10px 2px 2px;font-size:8.5px;color:#8A9994">الأرقام محسوبة من الحركات المسجلة · بيظهر بس الحسابات اللي عليها رصيد · الدفعات بتتخصم من رصيد المصنع.</div>';
@@ -4692,60 +4810,49 @@ nav.tabs a svg{width:21px;height:21px}
       aoa.push([title]);
     }
     function gap() { aoa.push([]); aoa.push([]); }
-    head('ملخص', 'green');
-    aoa.push(['مديونية العملاء', B.num(d.customersTotal)]);
-    aoa.push(['متبقي الموردين', B.num(d.suppliersTotal)]);
-    aoa.push(['مستحق للمصانع المورّدة', B.num(d.extFactoriesTotal)]);
-    aoa.push(['عدد الملاحظات', tx.notes.length]);
-    gap();
-    head('العملاء اللي عليهم فلوس', 'red');
-    aoa.push(['العميل', 'الإجمالي اللي عليه']);
-    d.customers.forEach(function (x) { aoa.push([x.name, B.num(x.remaining)]); });
-    aoa.push(['إجمالي مديونية العملاء', B.num(d.customersTotal)]);
-    gap();
-    head('الخامة (موردين عليهم متبقي)', 'gold');
-    aoa.push(['المورد', 'الكمية (كجم)', 'المتبقي']);
-    d.suppliers.forEach(function (x) { aoa.push([x.name, B.num(x.weight), B.num(x.remaining)]); });
-    var supWx = 0;
-    d.suppliers.forEach(function (x) { supWx += Number(x.weight) || 0; });
-    aoa.push(['الإجمالي', Math.round(supWx * 100) / 100, B.num(d.suppliersTotal)]);
-    gap();
-    head('الشغل الخارجي — مستحق للمصانع المورّدة', 'blue');
-    aoa.push(['المصنع المورّد', 'الشراء', 'المدفوع', 'المستحق ليه']);
-    if (!d.extFactories.length) aoa.push(['لا يوجد']);
-    d.extFactories.forEach(function (x) { aoa.push([x.name, B.num(B.money(x.buy)), B.num(B.money(x.paid)), B.num(B.money(x.net))]); });
-    if (d.extFactories.length) {
-      var extBuyX = 0, extPaidX = 0;
-      d.extFactories.forEach(function (x) { extBuyX += Number(x.buy) || 0; extPaidX += Number(x.paid) || 0; });
-      aoa.push(['الإجمالي', B.num(B.money(extBuyX)), B.num(B.money(extPaidX)), B.num(d.extFactoriesTotal)]);
+    function gt2(k) {
+      var g = (tx.groups || []).filter(function (x) { return x.key === k; })[0];
+      return g ? g.total : 0;
     }
-    var xr = dayTxRows(tx);
-    gap();
-    head('حركات اليوم', 'green');
-    aoa.push(['النوع', 'البيان', 'المبلغ']);
-    if (!xr.count) aoa.push(['لا يوجد']);
-    xr.rows.forEach(function (r) {
-      if (r.type === 'g') aoa.push([r.title + ' — ' + r.n + ' حركة', '', B.num(r.total)]);
-      else aoa.push(['', (r.party || '') + (r.desc ? ' — ' + r.desc : ''), B.num(r.amt)]);
-    });
-    if (xr.count) aoa.push(['إجمالي حركات اليوم (بدون التحصيلات)', '', B.num(tx.grand)]);
+    head('ملخص اليوم (محسوب أوتوماتيك من حركات اليوم)', 'green');
+    aoa.push(['مبيعات اليوم', B.num(gt2('sales'))]);
+    aoa.push(['تحصيلات اليوم', B.num(gt2('collect'))]);
+    aoa.push(['مشتريات خامة اليوم', B.num(gt2('raw'))]);
+    aoa.push(['نولون اليوم', B.num(gt2('truck'))]);
+    aoa.push(['مصروفات اليوم', B.num(gt2('expenses'))]);
+    aoa.push(['سلف عمال اليوم', B.num(gt2('advances'))]);
+    aoa.push(['خارجي اليوم', B.num(gt2('ext'))]);
+    aoa.push(['إجمالي حركات اليوم (بدون التحصيلات والعمالة)', B.num(tx.grand)]);
+    aoa.push(['عدد حركات اليوم', dayLog(tx.date).length]);
     gap();
     head('ملاحظات اليوم', 'purple');
     aoa.push(['النص', 'المصدر', 'التاريخ']);
     if (!tx.notes.length) aoa.push(['لا يوجد']);
     tx.notes.forEach(function (n) { aoa.push([n.text, n.src, n.date ? d2s(n.date) : '—']); });
+    var logList = dayLog(tx.date);
+    gap();
+    head('سجل اليوم بالتفصيل', 'green');
+    aoa.push(['النوع', 'الاسم / الجهة', 'المبلغ', 'التفاصيل', 'المصدر', 'الملاحظة', 'التاريخ', 'الوقت']);
+    if (!logList.length) aoa.push(['لا يوجد']);
+    logList.forEach(function (e) {
+      aoa.push([e.kind, e.party || '', (e.amt === null || e.amt === undefined) ? '' : B.num(e.amt),
+        e.dets.map(function (d) { return d.k + ': ' + d.v; }).join(' · '),
+        e.src || '', e.note || '', d2s(e.date), e.time || '']);
+    });
+    if (logList.length) aoa.push(['إجمالي حركات اليوم (بدون التحصيلات والعمالة)', '', B.num(tx.grand), '', '', '', '', '']);
+    gap();
     var ws = XLSX.utils.aoa_to_sheet(aoa);
     // تلوين رأس كل جدول + مسافات واضحة
     try {
       marks.forEach(function (m) {
-        ['A', 'B', 'C', 'D'].forEach(function (col) {
+        ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].forEach(function (col) {
           var addr = col + m.row;
           if (!ws[addr]) ws[addr] = { t: 's', v: '' };
           ws[addr].s = { fill: { patternType: 'solid', fgColor: { rgb: m.c[0] } }, font: { bold: true, color: { rgb: m.c[1] } } };
         });
       });
     } catch (e) { }
-    ws['!cols'] = [{ wch: 30 }, { wch: 18 }, { wch: 18 }, { wch: 18 }];
+    ws['!cols'] = [{ wch: 26 }, { wch: 18 }, { wch: 13 }, { wch: 52 }, { wch: 12 }, { wch: 26 }, { wch: 12 }, { wch: 9 }];
     var wb = XLSX.utils.book_new();
     wb.Workbook = { Views: [{ RTL: true }] };
     XLSX.utils.book_append_sheet(wb, ws, 'تقرير اليوم');
@@ -5808,7 +5915,7 @@ nav.tabs a svg{width:21px;height:21px}
       onSave: function (v) {
         var d = { date: v.date, person: String(v.person || '').trim(), amount: B.num(v.amount), note: v.note };
         if (row) { Object.keys(d).forEach(function (k) { row[k] = d[k]; }); }
-        else { d.id = uid(); S.extPay = S.extPay || []; S.extPay.push(d); }
+        else { d.id = uid(); newStamp(d); S.extPay = S.extPay || []; S.extPay.push(d); }
       },
       onDelete: row ? function () { S.extPay = (S.extPay || []).filter(function (x) { return x.id !== row.id; }); } : null
     });
@@ -5963,7 +6070,7 @@ nav.tabs a svg{width:21px;height:21px}
       onSave: function (v) {
         var d = { date: v.date, amount: B.num(v.amount), note: v.note, kind: v.kind === 'factory' ? 'factory' : 'ext' };
         if (row) { Object.keys(d).forEach(function (k) { row[k] = d[k]; }); }
-        else { d.id = uid(); S.truckAdd = S.truckAdd || []; S.truckAdd.push(d); row = d; }
+        else { d.id = uid(); newStamp(d); S.truckAdd = S.truckAdd || []; S.truckAdd.push(d); row = d; }
         syncTruckAddExpense(row);
       },
       onDelete: row ? function () {
@@ -6005,7 +6112,7 @@ nav.tabs a svg{width:21px;height:21px}
       onSave: function (v) {
         var d = { date: v.to || v.from || todayISO(), from: v.from, to: v.to, amount: B.num(v.amount), note: v.note };
         if (row) { Object.keys(d).forEach(function (k) { row[k] = d[k]; }); }
-        else { d.id = uid(); S.truckPay = S.truckPay || []; S.truckPay.push(d); }
+        else { d.id = uid(); newStamp(d); S.truckPay = S.truckPay || []; S.truckPay.push(d); }
       },
       onDelete: row ? function () { S.truckPay = (S.truckPay || []).filter(function (x) { return x.id !== row.id; }); } : null
     });
@@ -6044,7 +6151,7 @@ nav.tabs a svg{width:21px;height:21px}
       onSave: function (v) {
         var d = saveSale(v);
         if (row) { Object.keys(d).forEach(function (k) { row[k] = d[k]; }); }
-        else { d.id = uid(); row = d; S.sales.push(d); }
+        else { d.id = uid(); newStamp(d); row = d; S.sales.push(d); }
         syncSaleTruck(row);
       },
       onDelete: row ? function () {
@@ -6061,7 +6168,7 @@ nav.tabs a svg{width:21px;height:21px}
       onSave: function (v) {
         var d = normRaw(v);
         if (row) { Object.keys(d).forEach(function (k) { row[k] = d[k]; }); }
-        else { d.id = uid(); S.raw.push(d); }
+        else { d.id = uid(); newStamp(d); S.raw.push(d); }
       },
       onDelete: row ? function () { S.raw = S.raw.filter(function (x) { return x.id !== row.id; }); } : null
     });
@@ -6074,7 +6181,7 @@ nav.tabs a svg{width:21px;height:21px}
       onSave: function (v) {
         var d = normExt(v);
         if (row) { Object.keys(d).forEach(function (k) { row[k] = d[k]; }); }
-        else { d.id = uid(); row = d; S.ext.push(d); }
+        else { d.id = uid(); newStamp(d); row = d; S.ext.push(d); }
         syncExtTruck(row);
       },
       onDelete: row ? function () {
@@ -6123,7 +6230,7 @@ nav.tabs a svg{width:21px;height:21px}
       onSave: function (v) {
         var d = normTruck(v);
         if (row) { Object.keys(d).forEach(function (k) { row[k] = d[k]; }); }
-        else { d.id = uid(); row = d; S.truck.push(d); }
+        else { d.id = uid(); newStamp(d); row = d; S.truck.push(d); }
         pushTruckBack(row);
       },
       onDelete: row ? function () {
@@ -6484,10 +6591,10 @@ nav.tabs a svg{width:21px;height:21px}
         onSave: function (v) {
           if (!v.amount) return;
           S.workerExtras = S.workerExtras || [];
-          S.workerExtras.push({
+          S.workerExtras.push(newStamp({
             id: uid(), worker: ui.laborWorker, month: monthOf(v.date), date: v.date,
             kind: isDisc ? 'discount' : 'bonus', amount: B.num(v.amount), note: v.note
-          });
+          }));
         }
       });
       return;
@@ -6806,7 +6913,7 @@ nav.tabs a svg{width:21px;height:21px}
     ], {
       onSave: function (v) {
         v.amount = B.num(v.amount);
-        if (isNew) { v.id = uid(); S.expenses.push(v); }
+        if (isNew) { v.id = uid(); newStamp(v); S.expenses.push(v); }
         else { row.date = v.date; row.type = v.type; row.amount = v.amount; row.paidTo = v.paidTo; row.note = v.note; }
       },
       onDelete: isNew ? null : function () { S.expenses = S.expenses.filter(function (x) { return x.id !== row.id; }); }
@@ -9362,7 +9469,7 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='230';
+window.BARANIK_BUILD='231';
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
