@@ -1325,7 +1325,7 @@ nav.tabs a svg{width:21px;height:21px}
           document.body.appendChild(a); a.click(); a.remove();
         } catch (e) { }
         openInfo('اتنسخت النسخة',
-          '<div class="note">نسخة بياناتك كلها اتنسخت زي ما هي بالحرف (من غير أي حذف أو تصفية) — ' + txt.length + ' حرف. الحفظ ده مش بيغيّر أي بيانات على الجهاز.<br>واتنزّل ملف بالاسم:<br><b>' + a.download + '</b><br>الصقها في واتساب أو الملاحظات واحفظها.<br>' +
+          '<div class="note">اتنزل ملف باسم: <b>' + a.download + '</b><br>' +
           'لاسترجاعها: «النسخ والتصدير» ← الصقها في خانة النسخة ← «استرجاع النسخة».</div>',
           'تمام', function () { });
       }
@@ -1711,7 +1711,7 @@ nav.tabs a svg{width:21px;height:21px}
     h += '<div class="actions" style="margin-top:8px"><button class="btn ghost" id="dashBackup">احفظ نسخة نص</button>' +
       (IS_STANDALONE ? '<button class="btn primary" id="dashRestore">استرجاع بياناتي</button>' : '') + '</div>';
     if (!IS_STANDALONE) {
-      h += '<div class="note" style="margin-top:10px;color:#8a5a00"><b>انت في سفاري.</b> دي نسخة منفصلة عن أيقونة التطبيق — بيانات الأيقونة مش بتظهر هنا، وأي تعديل هنا مش هيروح لها. افتح التطبيق من الأيقونة.</div>';
+      h += '<div class="note" style="margin-top:10px;color:#8a5a00">انت في سفاري — افتح التطبيق من الأيقونة.</div>';
     }
     h += '<div class="actions" style="margin-top:8px"><button class="btn primary block" data-href="#/backup" style="font-size:15px;padding:12px">النسخ والتصدير</button></div>';
     h += '<div class="actions" style="margin-top:8px"><button class="btn ghost" id="dashSheetPdf">كشف PDF</button>' +
@@ -4356,6 +4356,12 @@ nav.tabs a svg{width:21px;height:21px}
   }
 
   /* ---------------- تقرير اليوم ---------------- */
+  // رقم إصدار بسيط بالعربي (١، ٢، ٣...) بدل أكواد البناء
+  function verLabel() {
+    var v = Number(window.BARANIK_VER || 1) || 1;
+    return 'الإصدار ' + arDigits(String(v));
+  }
+  function verNumLabel() { return arDigits(String(Number(window.BARANIK_VER || 1) || 1)); }
   function arDigits(x) {
     return String(x).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; });
   }
@@ -5621,9 +5627,7 @@ nav.tabs a svg{width:21px;height:21px}
       '<div class="note">الصق النسخة هنا. الانتباه: الاسترجاع <b>بيستبدل</b> البيانات الحالية كلها.</div>' +
       '<textarea id="bkPaste" rows="4" placeholder="الصق النسخة هنا…" style="width:100%;margin-top:8px;font-size:12px;direction:ltr;text-align:left"></textarea>' +
       '<button class="btn primary block" style="margin-top:8px" id="bkRestore">استرجاع النسخة</button></div>' +
-      '<div class="note" style="margin-top:10px">أو ارجّع من الملف اللي نزّلته (.txt أو .json) — بيتخطى سطر التاريخ لوحده.<br>' +
-      '<b>على الآيفون:</b> نزّل الملف من واتساب أو الدرايف ← «حفظ في ملفات» ← «التنزيلات»، وبعدين اختاره من هنا.<br>' +
-      '<b>مهم:</b> افتح التطبيق من Safari (أو أضفه للشاشة الرئيسية) — لو فتحته من متصفح واتساب الداخلي البيانات بتتخزن في مكان تاني وبيبان فاضي.</div>' +
+      '<div class="note" style="margin-top:10px">أو ارجّع من ملف نسخة (.txt أو .json).</div>' +
       '<button class="btn ghost block" style="margin-top:8px" id="bkPickFile">استرجاع من ملف نسخة احتياطية</button>' +
       '<input type="file" id="fileBk" style="display:none">';
     h += '<div class="sec"><div class="sec-h"><h2>النسخ اليومية</h2><span class="count">آخر ' + KEEP_BACKUPS + '</span></div><div class="list">';
@@ -5634,7 +5638,7 @@ nav.tabs a svg{width:21px;height:21px}
         '<button class="chip" data-restore="' + k + '">استرجاع</button></div>';
     });
     h += '</div></div>';
-    h += '<div class="note" style="margin-top:12px">النسخة اليومية بتتعمل لوحدها أول ما تفتح التطبيق كل يوم، وبتحتفظ بآخر ' + KEEP_BACKUPS + ' يوم. التصدير للإكسل هو اللي تحفظه بره التطبيق.</div>';
+    h += '<div class="note" style="margin-top:12px">نسخة يومية أوتوماتيك — بيتمسح الأقدم بعد ' + KEEP_BACKUPS + ' يوم.</div>';
     h += '<input type="file" id="fileXlsx" accept=".xlsx,.xls" style="display:none">';
     h += '<input type="file" id="fileJson" accept=".json,.txt,text/plain" style="display:none">';
     return h;
@@ -5675,13 +5679,11 @@ nav.tabs a svg{width:21px;height:21px}
       '</div></div>';
     var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone;
     h += '<div class="sec"><div class="sec-h"><h2>التخزين والنسخ</h2></div>' +
-      '<div class="note">إنت فاتح التطبيق من: <b>' + (standalone ? 'أيقونة الشاشة الرئيسية' : 'متصفح (سفاري/كروم)') + '</b>' +
-      (standalone ? ' — ده تخزين منفصل عن سفاري. لو رجعت النسخة الاحتياطية هنا مرة واحدة، هتلاقي كل بياناتك.' : '') + '</div>' +
-      '<div class="note" style="margin-top:8px">البيانات محفوظة على الجهاز (IndexedDB + نسخة في localStorage) وبتفضل موجودة بعد قفل الصفحة. خد نسخة احتياطية نصية من «النسخ والتصدير» كل فترة.</div>' +
+      '<div class="note">البيانات محفوظة على الجهاز. خد نسخة احتياطية كل فترة.</div>' +
       '<button class="btn ghost block" style="margin-top:10px" data-href="#/backup">النسخ والتصدير</button></div>';
     h += '<div class="sec"><div class="sec-h"><h2>نسخة التطبيق</h2></div>' +
-      '<div class="kv"><span class="k">رقم النسخة</span><span class="v">' + (window.BARANIK_BUILD || '—') + '</span></div>' +
-      '<div class="note" style="margin-top:6px">لو في نسخة جديدة على السيرفر، الزر ده بينزّلها. بياناتك مش بتتمسح.</div>' +
+      '<div class="kv"><span class="k">الإصدار</span><span class="v">' + verNumLabel() + '</span></div>' +
+      '<div class="note" style="margin-top:6px">لو في تحديث، الزر ده بينزّله. بياناتك مش بتتمسح.</div>' +
       '<button class="btn ghost block" style="margin-top:10px" id="appUpdate">تحديث التطبيق</button></div>';
     h += '<div class="sec"><div class="sec-h"><h2>حذف البيانات</h2></div>' +
       '<div class="note">ده بيمسح كل الحركات من التطبيق. خد نسخة احتياطية الأول.</div>' +
@@ -6320,8 +6322,12 @@ nav.tabs a svg{width:21px;height:21px}
     var btn = document.getElementById('updBtn');
     if (!btn) return;
     var ver = document.getElementById('updVer'), dt = document.getElementById('updDate');
-    if (ver) ver.textContent = window.BARANIK_BUILD || '—';
-    if (dt) dt.textContent = updAvailable ? ('نسخة ' + (window.__updRemote || '') + ' متاحة') : 'آخر نسخة';
+    if (ver) {
+      ver.textContent = updAvailable ? 'تحديث متاح' : verLabel();
+      ver.style.whiteSpace = 'nowrap';
+      ver.style.fontSize = '11px';
+    }
+    if (dt) dt.style.display = 'none';
     btn.className = 'upd' + (updAvailable ? ' new' : '');
   }
   function buildNum(v) {
@@ -6357,12 +6363,12 @@ nav.tabs a svg{width:21px;height:21px}
   function updTap() {
     if (updAvailable) {
       openInfo('فيه تحديث جديد', '<div class="note">فيه نسخة أحدث من التطبيق. دوس «تحديث الآن» وهيفتح النسخة الجديدة — بياناتك مش بتتأثر.</div>' +
-        '<div class="card" style="margin-top:10px"><div class="kv"><span class="k">النسخة اللي عندك</span><span class="v">' + (window.BARANIK_BUILD || '—') + '</span></div>' +
+        '<div class="card" style="margin-top:10px"><div class="kv"><span class="k">النسخة اللي عندك</span><span class="v">' + verLabel() + '</span></div>' +
         '<div class="kv"><span class="k">آخر تحديث عندك</span><span class="v">' + (versionDate() || '—') + '</span></div></div>',
         'تحديث الآن', function () { if (window.baranikUpdate) window.baranikUpdate(); });
       return;
     }
-    openInfo('نسخة التطبيق', '<div class="card"><div class="kv"><span class="k">رقم النسخة</span><span class="v">' + (window.BARANIK_BUILD || '—') + '</span></div>' +
+    openInfo('نسخة التطبيق', '<div class="card"><div class="kv"><span class="k">الإصدار</span><span class="v">' + verLabel() + '</span></div>' +
       '<div class="kv"><span class="k">تاريخ آخر تحديث</span><span class="v">' + (versionDate() || '—') + '</span></div></div>' +
       '<div class="note" style="margin-top:10px">إنت على آخر نسخة. لو فيه نسخة أحدث، الزرار فوق بيبقى أحمر ومكتوب عليه «تحديث متاح».</div>',
       'تمام', function () { });
@@ -8906,7 +8912,7 @@ nav.tabs a svg{width:21px;height:21px}
         return w.write(blob).then(function () { return w.close(); });
       }).then(function () {
         openInfo('اتحفظ بنفس الاسم',
-          '<div class="note">الملف اتحفظ باسم: <b>' + esc(filename) + '</b><br>لو حفظت تاني هيستبدل نفس الملف مش يعمل نسخة جديدة.</div>',
+          '<div class="note">اتحفظ: <b>' + esc(filename) + '</b> — والحفظ الجاي يستبدله.</div>',
           'تمام', function () { });
       }).catch(function (e) {
         delete FS_HANDLES[filename];
@@ -8942,17 +8948,19 @@ nav.tabs a svg{width:21px;height:21px}
     var body = isPdf
       ? '<div style="flex:1 1 auto;min-height:0;overflow:hidden"><iframe src="' + url + '#toolbar=0" style="width:100%;height:100%;border:0;background:#fff"></iframe></div>'
       : '<div style="flex:1 1 auto;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#fff;font-size:14px;line-height:1.9">' +
-        'الملف اتجهّز: <b>' + esc(filename) + '</b><br>دوس «مشاركة» أو «حفظ» تحت.</div>';
+        'الملف جاهز: <b>' + esc(filename) + '</b></div>';
     // الشريط تحت ثابت دايمًا: رجوع + مشاركة + حفظ
-    var foot = '<div style="flex:0 0 auto;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#0E3B32;border-top:1px solid rgba(255,255,255,.14)">' +
-      '<button id="pvClose" style="flex:0 0 auto;background:rgba(255,255,255,.16);border:0;color:#fff;font-size:15px;border-radius:12px;padding:13px 18px;font-weight:800;font-family:inherit">رجوع</button>';
-    if (canReplaceSave()) foot += '<button id="pvReplace" style="flex:1 1 0;min-width:0;background:#2E6B57;color:#fff;border:0;border-radius:12px;padding:13px;font-weight:800;font-family:inherit;font-size:15px">حفظ بنفس الاسم</button>';
-    if (canShare) foot += '<button id="pvShare" style="flex:1 1 0;min-width:0;background:#C9A227;color:#0E3B32;border:0;border-radius:12px;padding:13px;font-weight:800;font-family:inherit;font-size:15px">مشاركة / حفظ</button>';
-    foot += '<a href="' + url + '" download="' + esc(filename) + '" style="flex:1 1 0;min-width:0;text-align:center;background:#fff;color:#0E3B32;border-radius:12px;padding:13px;font-weight:800;text-decoration:none;font-size:15px">حفظ / تنزيل</a>';
+    var bst = 'border:0;border-radius:12px;padding:13px;font-weight:800;font-family:inherit;font-size:15px';
+    var foot = '<div style="flex:0 0 auto;display:flex;flex-direction:column;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#0E3B32;border-top:1px solid rgba(255,255,255,.14)">';
+    var row1 = '<div style="display:flex;gap:8px">';
+    if (canShare) row1 += '<button id="pvShare" style="flex:1 1 0;min-width:0;background:#C9A227;color:#0E3B32;' + bst + '">ابعتلي الملف على الشات</button>';
+    row1 += '<a href="' + url + '" download="' + esc(filename) + '" style="flex:1 1 0;min-width:0;text-align:center;background:#fff;color:#0E3B32;' + bst + ';text-decoration:none">حفظ في الملفات</a>';
+    row1 += '</div>';
+    foot += row1;
+    if (canReplaceSave()) foot += '<button id="pvReplace" style="background:#2E6B57;color:#fff;' + bst + '">حفظ بنفس الاسم</button>';
+    foot += '<button id="pvClose" style="background:rgba(255,255,255,.16);color:#fff;' + bst + '">رجوع</button>';
     foot += '</div>';
-    var hint = isStandalone()
-      ? '<div style="flex:0 0 auto;padding:0 14px 10px;color:#F3E3B0;font-size:11px;line-height:1.6;background:#0E3B32">لو الحفظ مش شغال وانت فاتح التطبيق من الشاشة الرئيسية: اقفل التطبيق وافتحه من Safari، أو استخدم «مشاركة» وابعت الملف لنفسك.</div>'
-      : '';
+    var hint = '';
     ov.innerHTML = head + body + hint + foot;
     document.body.appendChild(ov);
     var close = function () { try { document.body.removeChild(ov); } catch (e) { } setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) { } }, 4000); };
@@ -8961,7 +8969,7 @@ nav.tabs a svg{width:21px;height:21px}
     if (rp) rp.onclick = function () { saveWithHandle(blob, filename); };
     var sh = document.getElementById('pvShare');
     if (sh) sh.onclick = function () {
-      navigator.share({ files: [file], title: filename }).catch(function () { });
+      navigator.share({ files: [file] }).catch(function () { });
     };
   }
   function saveFile(blob, filename, label) {
@@ -8971,10 +8979,10 @@ nav.tabs a svg{width:21px;height:21px}
     var canShare = false;
     try { canShare = !!(file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })); } catch (e) { canShare = false; }
     if (canShare) {
-      navigator.share({ files: [file], title: filename }).then(function () {
-        openInfo('تم', '<div class="note">الملف جاهز: ' + esc(filename) + '</div>', 'تمام', function () { });
+      navigator.share({ files: [file] }).then(function () {
+        // تم
       }).catch(function (err) {
-        if (err && err.name === 'AbortError') return;
+        if (err && err.name === 'AbortError') return;   // إلغاء الشيت مش خطأ
         saveFallback(blob, filename, label, err && err.message);
       });
       return;
@@ -8988,9 +8996,7 @@ nav.tabs a svg{width:21px;height:21px}
     var win = null;
     try { win = window.open(url, '_blank'); } catch (e) { win = null; }
     openInfo(label || 'الملف جاهز',
-      '<div class="note">' + (win ? 'فتحنا الملف في تاب جديد.' : 'المتصفح منع الفتح التلقائي.') +
-      ' على الآيفون: دوس «مشاركة» ← «حفظ في Files».</div>' +
-      (why ? '<div class="note" style="margin-top:6px;color:var(--red)">سبب: ' + esc(why) + '</div>' : '') +
+      '<div class="note">دوس «حفظ في الملفات».</div>' +
       '<div class="card" style="margin-top:10px"><div class="kv"><span class="k">الملف</span><span class="v">' + esc(filename) + '</span></div></div>' +
       '<a class="btn primary block" href="' + url + '" download="' + esc(filename) + '" style="margin-top:12px;display:block;text-align:center;text-decoration:none;padding:14px">تنزيل / حفظ الملف</a>',
       'تمام', function () { });
@@ -9378,12 +9384,9 @@ nav.tabs a svg{width:21px;height:21px}
       b.className = 'note warn';
       b.style.margin = '0 0 12px';
       if (!IS_STANDALONE) {
-        b.innerHTML = '<b>انت فاتح التطبيق من سفاري — ودي نسخة منفصلة تمامًا.</b>' +
-          '<div style="margin-top:6px;font-size:12px">بياناتك محفوظة في <b>أيقونة التطبيق على الشاشة الرئيسية</b>، ومش بتوصل لسفاري. اقفل الصفحة دي وافتح التطبيق من الأيقونة وهتلاقي شغلك زي ما هو.</div>' +
-          '<div style="margin-top:6px;font-size:11.5px;color:#8a5a00"><b>متسترجعش من هنا</b> — الاسترجاع هنا بيتحفظ في سفاري بس، ومش هيروح للأيقونة.</div>';
+        b.innerHTML = '<b>انت في سفاري — افتح التطبيق من الأيقونة.</b>';
       } else {
-        b.innerHTML = '<b>مفيش بيانات محفوظة على الجهاز ده.</b> لو كان عندك شغل مسجل قبل كده، اضغط «استرجاع آخر نسخة محفوظة».' +
-          '<div style="margin-top:6px;font-size:11.5px">ده التطبيق من الأيقونة — الاسترجاع هنا صح ومكانه الصح.</div>' +
+        b.innerHTML = '<b>مفيش بيانات محفوظة على الجهاز ده.</b>' +
           '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' +
           '<button class="btn primary" id="emptyRestore">استرجاع آخر نسخة محفوظة</button>' +
           '<button class="btn ghost" id="emptyPick">استرجاع من ملف</button></div>';
@@ -9574,7 +9577,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='234';
+window.BARANIK_BUILD='235';
+window.BARANIK_VER=3;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
