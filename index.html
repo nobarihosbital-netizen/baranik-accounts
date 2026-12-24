@@ -2810,12 +2810,10 @@ nav.tabs a svg{width:21px;height:21px}
       []
     ];
     aoa.push(['عدد الحركات', t.count], ['إجمالي النولون', t.freight], ['إجمالي السلف', t.advance], ['إجمالي التصفيات', t.paid], ['المتبقي', t.remaining], []);
-    aoa.push(['التاريخ', 'العميل', 'نوع الشغل', 'البيان', 'نولون', 'سلفة', 'المتبقي', 'جاي من / التكلفة / ربح الخارجي']);
+    aoa.push(['التاريخ', 'العميل', 'نوع الشغل', 'البيان', 'نولون', 'سلفة', 'المتبقي']);
     var firstRow = aoa.length + 1;
     rows.forEach(function (r) {
-      var xi = truckRowExtInfo(r);
-      aoa.push([r.date, truckName(r) || '', truckWorkType(r), r.note || '', B.num(r.freight) || null, B.num(r.advance) || null, B.num(B.truckRemaining(r)),
-        xi ? truckExtLine(xi) : '']);
+      aoa.push([r.date, truckName(r) || '', truckWorkType(r), r.note || '', B.num(r.freight) || null, B.num(r.advance) || null, B.num(B.truckRemaining(r))]);
     });
     truckPayList(true).forEach(function (p) {
       aoa.push([p.date, 'تصفية للعربية', 'تصفية', p.note || '', null, B.num(p.amount), null]);
@@ -2826,7 +2824,7 @@ nav.tabs a svg{width:21px;height:21px}
     ws['E' + (lastRow + 1)] = { t: 'n', v: evalFormula(ws, 'SUM(E' + firstRow + ':E' + lastRow + ')'), z: '#,##0.00' };
     ws['F' + (lastRow + 1)] = { t: 'n', v: evalFormula(ws, 'SUM(F' + firstRow + ':F' + lastRow + ')'), z: '#,##0.00' };
     ws['G' + (lastRow + 1)] = { t: 'n', v: evalFormula(ws, 'E' + (lastRow + 1) + '-F' + (lastRow + 1)), z: '#,##0.00' };
-    ws['!cols'] = [{ wch: 12 }, { wch: 20 }, { wch: 11 }, { wch: 28 }, { wch: 12 }, { wch: 12 }, { wch: 12 }, { wch: 44 }];
+    ws['!cols'] = [{ wch: 12 }, { wch: 20 }, { wch: 11 }, { wch: 28 }, { wch: 12 }, { wch: 12 }, { wch: 12 }];
     var wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'كشف النولون');
     saveWorkbook(wb, exportName('كشف نولون', '.xlsx'));
@@ -2886,10 +2884,6 @@ nav.tabs a svg{width:21px;height:21px}
         '<td style="' + cell + '">' + fmt(r.freight) + '</td>' +
         '<td style="' + cell + '">' + fmt(r.advance) + '</td>' +
         '<td style="' + cell + '">' + fmt(B.truckRemaining(r)) + '</td></tr>';
-      var xi = truckRowExtInfo(r);
-      if (xi) {
-        h += '<tr><td colspan="7" style="' + cell + ';background:#F2F7FC;color:#0B5B7A;font-size:9.5px;font-weight:700;padding:4px 6px">' + esc(truckExtLine(xi)) + '</td></tr>';
-      }
     });
     truckPayList(true).forEach(function (p) {
       h += '<tr style="background:#F7F3E4"><td style="' + cell + '">' + d2s(p.date) + '</td>' +
@@ -9707,8 +9701,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='238';
-window.BARANIK_VER=6;;
+window.BARANIK_BUILD='239';
+window.BARANIK_VER=7;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
