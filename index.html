@@ -312,6 +312,11 @@ nav.tabs a svg{width:21px;height:21px}
   .dred{color:#B3261E}
   /* سجل اليوم بالتفصيل: كل حركة بسطرها */
   .lrow{border:1px solid #E3EBE8;border-radius:12px;padding:10px 11px;margin-bottom:9px;background:#FCFDFC}
+  .lgrp{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:800;border-radius:10px;padding:6px 10px;margin:12px 0 8px}
+  .lgrp:first-child{margin-top:0}
+  .lgrp b{font-size:11px;opacity:.75}
+  .lwrk{font-size:13px;font-weight:800;color:#1B2B27;margin:10px 0 6px;padding-inline-start:2px}
+  .lsub{font-size:11.5px;font-weight:800;color:#6E7A74;margin:8px 0 4px;padding-inline-start:2px}
   .lrow:last-child{margin-bottom:0}
   .lrow-h{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
   .ltag{font-size:10px;font-weight:800;border-radius:20px;padding:2.5px 9px;white-space:nowrap}
@@ -4723,22 +4728,83 @@ nav.tabs a svg{width:21px;height:21px}
     });
     return out;
   }
+  // تجميع سجل اليوم: عمالة → مصاريف → خامة → عملاء → نولون → خارجي
+  // بيستبعد أي حركة قيمتها صفر أو فاضية من العرض (الإجماليات مش بتتأثر)
+  function dayLogGroups(D) {
+    var all = dayLog(D);
+    // الحضور/الغياب/الإضافي مالهمش مبلغ بس ليهم معنى → بيفضلوا ظاهرين
+    // أي حركة تانية مبلغها صفر أو فاضي (صف فاضي) → بتتشال من العرض
+    var shown = all.filter(function (e) {
+      if (e.kind === 'حضور' || e.kind === 'إضافي') return true;
+      return e.amt !== null && e.amt !== undefined && Number(e.amt) !== 0;
+    });
+    function byWorkerList(items) {
+      var order = [], byName = {};
+      items.forEach(function (e) {
+        var n = e.party || '—';
+        if (!byName[n]) { byName[n] = []; order.push(n); }
+        byName[n].push(e);
+      });
+      return order.map(function (n) { return { name: n, items: byName[n] }; });
+    }
+    var MAP = [
+      { key: 'labor', title: 'العمالة', kinds: ['سلفة', 'خصم', 'إضافة', 'حضور', 'إضافي'], col: ['#A4562A', '#FBEEE6', '#E8D3C4'], xl: ['FBEEE6', 'A4562A'], byWorker: true },
+      { key: 'exp', title: 'المصاريف', kinds: ['مصروف'], col: ['#6B4E9E', '#F2EEF8', '#DDD3EC'], xl: ['F2EEF8', '6B4E9E'] },
+      { key: 'raw', title: 'الخامة', kinds: ['مشتريات خامة'], col: ['#8A6A12', '#FBF4E2', '#EBD9A4'], xl: ['FBF4E2', '8A6A12'] },
+      { key: 'cust', title: 'العملاء', kinds: ['مبيعات', 'تحصيل', 'خصم/فصال', 'تنزيل'], col: ['#B3261E', '#FDF1EF', '#F0D5D0'], xl: ['FDF1EF', 'B3261E'] },
+      { key: 'truck', title: 'النولون والعربيات', kinds: ['نولون', 'تصفية نولون'], col: ['#7A4E1D', '#F7EEE3', '#E4D2BE'], xl: ['F7EEE3', '7A4E1D'] },
+      { key: 'ext', title: 'الشغل الخارجي', kinds: ['خارجي', 'سداد خارجي'], col: ['#0B5B7A', '#EAF2F7', '#CBDDE8'], xl: ['EAF2F7', '0B5B7A'] }
+    ];
+    var out = [], used = {};
+    MAP.forEach(function (g) {
+      var items = shown.filter(function (e) { return g.kinds.indexOf(e.kind) >= 0; });
+      items.forEach(function (e) { used[e._i] = 1; });
+      if (!items.length) return;
+      var grp = { key: g.key, title: g.title, col: g.col, xl: g.xl, items: items, subs: [] };
+      if (g.byWorker) {
+        // العمالة: كل عامل تحت اسمه — حضوره وغيابه وسلفه وخصوماته
+        grp.subs.push({ title: null, items: items, workers: byWorkerList(items) });
+      } else {
+        grp.subs.push({ title: null, items: items, workers: null });
+      }
+      out.push(grp);
+    });
+    var rest = shown.filter(function (e) { return !used[e._i]; });
+    if (rest.length) out.push({ key: 'other', title: 'حركات تانية', col: ['#5C6B65', '#F2F5F4', '#DDE5E2'], xl: ['F2F5F4', '5C6B65'], items: rest, subs: [{ title: null, items: rest, workers: null }] });
+    return { groups: out, total: all.length, shown: shown.length, hidden: all.length - shown.length };
+  }
   function dayLogBlock(t) {
-    var list = dayLog(t.date);
-    var h = dblkOpen('c-green', 'سجل اليوم بالتفصيل', list.length + ' حركة');
-    if (!list.length) return h + '<div class="empty">مفيش حركات مسجلة في اليوم ده.</div></div></div>';
-    list.forEach(function (e) {
-      h += '<div class="lrow"><div class="lrow-h">' +
+    var LG = dayLogGroups(t.date);
+    var h = dblkOpen('c-green', 'سجل اليوم بالتفصيل', LG.shown + ' حركة');
+    if (!LG.groups.length) return h + '<div class="empty">مفيش حركات مسجلة في اليوم ده.</div></div></div>';
+    function row(e) {
+      var s2 = '<div class="lrow"><div class="lrow-h">' +
         '<span class="ltag" style="background:' + e.bg + ';color:' + e.col + '">' + esc(e.kind) + '</span>' +
         '<span class="lname">' + esc(e.party || '—') + '</span>' +
         (e.amt === null || e.amt === undefined ? '' : '<span class="lamt">' + fmt(e.amt) + '</span>') +
         '</div>';
       if (e.dets.length) {
-        h += '<div class="llines">';
-        e.dets.forEach(function (d) { h += '<div class="lline"><b>' + esc(d.k) + ':</b> ' + esc(d.v) + '</div>'; });
-        h += '</div>';
+        s2 += '<div class="llines">';
+        e.dets.forEach(function (d) { s2 += '<div class="lline"><b>' + esc(d.k) + ':</b> ' + esc(d.v) + '</div>'; });
+        s2 += '</div>';
       }
-      h += '<div class="lmeta">التاريخ: ' + d2s(e.date) + (e.time ? ' · اتسجلت ' + e.time : '') + '</div></div>';
+      s2 += '<div class="lmeta">التاريخ: ' + d2s(e.date) + (e.time ? ' · اتسجلت ' + e.time : '') + '</div></div>';
+      return s2;
+    }
+    LG.groups.forEach(function (g) {
+      h += '<div class="lgrp" style="background:' + g.col[1] + ';color:' + g.col[0] + ';border:1px solid ' + g.col[2] + '">' +
+        '<span>' + g.title + '</span><b>' + g.items.length + '</b></div>';
+      g.subs.forEach(function (sb) {
+        if (sb.title) h += '<div class="lsub">' + sb.title + '</div>';
+        if (sb.workers) {
+          sb.workers.forEach(function (w) {
+            h += '<div class="lwrk">' + esc(w.name) + '</div>';
+            w.items.forEach(function (e) { h += row(e); });
+          });
+        } else {
+          sb.items.forEach(function (e) { h += row(e); });
+        }
+      });
     });
     h += '<div class="txfoot"><span>إجمالي حركات اليوم (بدون التحصيلات والعمالة)</span><span class="a">' + fmt(t.grand) + '</span></div>';
     return h + '</div></div>';
@@ -4807,8 +4873,8 @@ nav.tabs a svg{width:21px;height:21px}
     compact = !!compact;
     var d = todayData();
     var t = dayTx(ui.todayDate || todayISO());
-    var th = 'padding:4px 4px;font-size:9px;color:#7C8B85;font-weight:700;text-align:right;border-bottom:1px solid #E3EBE8';
-    var td = 'padding:4px 4px;font-size:10px;border-bottom:1px solid #F1F5F3;color:#1B2B27';
+    var th = (compact ? 'padding:2px 4px;font-size:8px;' : 'padding:4px 4px;font-size:9px;') + 'color:#7C8B85;font-weight:700;text-align:right;border-bottom:1px solid #E3EBE8';
+    var td = (compact ? 'padding:2px 4px;font-size:9px;' : 'padding:4px 4px;font-size:10px;') + 'border-bottom:1px solid #F1F5F3;color:#1B2B27';
     var tdn = td + ';direction:ltr;text-align:right;font-variant-numeric:tabular-nums;font-weight:700';
     // بلوك بلون مميز: رأس ملوّن + إطار بنفس اللون + مسافة بين البلوكات
     function blkOpen(col, bg, bd, title, count) {
@@ -4904,30 +4970,46 @@ nav.tabs a svg{width:21px;height:21px}
       '<td style="width:50%;vertical-align:top;padding:0">' + left + '</td>' +
       '<td style="width:50%;vertical-align:top;padding:0">' + right + '</td></tr></table>';
     // سجل اليوم بالتفصيل + ملاحظات اليوم
-    var logList = dayLog(t.date);
     var F = compact
-      ? { rowPad: '2.5px 4px', kind: '7.5px', party: '9.5px', amt: '9.5px', det: '7.5px', note: '9px', noteMeta: '7px', sum: '8.5px', amtW: '74px', badge: '0.5px 4px' }
+      ? { rowPad: '0.5px 4px', kind: '6.8px', party: '8.8px', amt: '8.8px', det: '6.8px', note: '9px', noteMeta: '7px', sum: '8.5px', amtW: '68px', badge: '0.5px 3px' }
       : { rowPad: '6px 6px', kind: '9px', party: '12px', amt: '12px', det: '9.5px', note: '12px', noteMeta: '9px', sum: '10.5px', amtW: '110px', badge: '1.5px 7px' };
-    var logH = blk(GREEN, 'سجل اليوم بالتفصيل', logList.length + ' حركة');
-    if (!logList.length) logH += '<div style="font-size:9px;color:#777">لا يوجد.</div>';
-    else {
-      logH += '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><tbody>';
-      logList.forEach(function (e) {
-        logH += '<tr><td style="padding:' + F.rowPad + ';border-bottom:1px solid #F1F5F3;vertical-align:top">' +
-          '<table style="width:100%;border-collapse:collapse"><tr>' +
-          '<td style="padding:0;vertical-align:top">' +
-          '<span style="background:' + e.bg + ';color:' + e.col + ';border-radius:7px;padding:' + F.badge + ';font-size:' + F.kind + ';font-weight:800">' + esc(e.kind) + '</span>' +
-          '<span style="font-size:' + F.party + ';font-weight:800;color:#1B2B27;margin-inline-start:5px">' + esc(e.party || '—') + '</span>' +
-          (e.time ? '<span style="font-size:' + F.kind + ';color:#98A6A1;margin-inline-start:4px">' + esc(e.time) + '</span>' : '') +
+    var LG = dayLogGroups(t.date);
+    var logH = blk(GREEN, 'سجل اليوم بالتفصيل', LG.shown + ' حركة');
+    function rowHtml(e) {
+        var isNum = e.amt !== null && e.amt !== undefined;
+        return '<tr>' +
+          '<td style="padding:' + F.rowPad + ';border-bottom:1px solid #F1F5F3;vertical-align:top">' +
+            '<span style="background:' + e.bg + ';color:' + e.col + ';border-radius:7px;padding:' + F.badge + ';font-size:' + F.kind + ';font-weight:800">' + esc(e.kind) + '</span>' +
+            '<span style="font-size:' + F.party + ';font-weight:800;color:#1B2B27;margin-inline-start:5px">' + esc(e.party || '—') + '</span>' +
+            (e.time ? '<span style="font-size:' + F.kind + ';color:#98A6A1;margin-inline-start:4px">' + esc(e.time) + '</span>' : '') +
+            (e.dets.length ? '<div style="font-size:' + F.det + ';color:#42524C;line-height:1.2">' +
+              e.dets.map(function (d) { return '<span style="color:#8A9994">' + esc(d.k) + ':</span> ' + esc(d.v); }).join(' &nbsp;·&nbsp; ') + '</div>' : '') +
           '</td>' +
-          (e.amt === null || e.amt === undefined ? '' : '<td style="text-align:left;width:' + F.amtW + ';padding:0;font-size:' + F.amt + ';font-weight:800;color:#0E3B32;direction:ltr;font-variant-numeric:tabular-nums">' + fmt(e.amt) + '</td>') +
-          '</tr></table>' +
-          (e.dets.length ? '<div style="font-size:' + F.det + ';color:#42524C;margin-top:1px;line-height:1.45">' +
-            e.dets.map(function (d) { return '<span style="color:#8A9994">' + esc(d.k) + ':</span> ' + esc(d.v); }).join(' &nbsp;·&nbsp; ') + '</div>' : '') +
-          (compact ? '' : '<div style="font-size:8.5px;color:#98A6A1;margin-top:3px">التاريخ: ' + d2s(e.date) + (e.time ? ' · اتسجلت ' + e.time : '') + '</div>') +
-          '</td></tr>';
+          '<td style="padding:' + F.rowPad + ';border-bottom:1px solid #F1F5F3;text-align:left;vertical-align:top;font-size:' + (isNum ? F.amt : F.kind) + ';font-weight:800;color:' + (isNum ? '#0E3B32' : '#5C6B65') + (isNum ? ';direction:ltr;font-variant-numeric:tabular-nums' : '') + '">' + (isNum ? fmt(e.amt) : esc(e.note || (e.dets[0] ? e.dets[0].v : '—'))) + '</td>' +
+        '</tr>';
+    }
+    function tOpen() { return '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><colgroup><col><col style="width:' + F.amtW + '"></colgroup><tbody>'; }
+    if (!LG.groups.length) logH += '<div style="font-size:9px;color:#777">لا يوجد.</div>';
+    else {
+      LG.groups.forEach(function (g) {
+        logH += '<div style="font-size:8px;font-weight:800;color:' + g.col[0] + ';background:' + g.col[1] + ';border:1px solid ' + g.col[2] + ';border-radius:5px;padding:1px 6px;margin:2px 0 1px">' + g.title +
+          '<span style="font-size:7px;opacity:.75;margin-inline-start:5px">' + g.items.length + '</span></div>';
+        g.subs.forEach(function (sb) {
+          if (sb.title) logH += '<div style="font-size:7px;font-weight:800;color:#6E7A74;padding:1px 3px 0">' + sb.title + '</div>';
+          if (sb.workers) {
+            sb.workers.forEach(function (w) {
+              logH += '<div style="font-size:7.6px;font-weight:800;color:#1B2B27;padding:0 3px">' + esc(w.name) + '</div>';
+              logH += tOpen();
+              w.items.forEach(function (e) { logH += rowHtml(e); });
+              logH += '</tbody></table>';
+            });
+          } else {
+            logH += tOpen();
+            sb.items.forEach(function (e) { logH += rowHtml(e); });
+            logH += '</tbody></table>';
+          }
+        });
       });
-      logH += '</tbody></table>';
       logH += '<div style="border-top:1px solid #DEE8E4;margin-top:4px;padding-top:4px;font-size:' + F.sum + ';font-weight:800;color:#0E3B32">إجمالي حركات اليوم (بدون التحصيلات والعمالة): <span style="direction:ltr">' + fmt(t.grand) + '</span></div>';
     }
     logH += '</div></div>';
@@ -4948,8 +5030,8 @@ nav.tabs a svg{width:21px;height:21px}
     notesH += '</div></div>';
     if (compact) {
       h += '<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:8px"><tr>' +
-        '<td style="width:60%;vertical-align:top;padding:0 0 0 5px">' + logH + '</td>' +
-        '<td style="width:40%;vertical-align:top;padding:0 5px 0 0">' + notesH + '</td></tr></table>';
+        '<td style="width:72%;vertical-align:top;padding:0 0 0 5px">' + logH + '</td>' +
+        '<td style="width:28%;vertical-align:top;padding:0 5px 0 0">' + notesH + '</td></tr></table>';
     } else {
       h += '<div style="margin-top:14px">' + logH + '</div>';
       h += '<div style="margin-top:14px">' + notesH + '</div>';
@@ -4998,17 +5080,32 @@ nav.tabs a svg{width:21px;height:21px}
       d.extFactories.forEach(function (x) { extBuyX += Number(x.buy) || 0; extPaidX += Number(x.paid) || 0; });
       aoa.push(['الإجمالي', B.num(B.money(extBuyX)), B.num(B.money(extPaidX)), B.num(d.extFactoriesTotal)]);
     }
-    var logList = dayLog(tx.date);
+    var LGx = dayLogGroups(tx.date);
     gap();
     head('سجل اليوم بالتفصيل', 'green');
     aoa.push(['النوع', 'الاسم / الجهة', 'المبلغ', 'التفاصيل', 'المصدر', 'الملاحظة', 'التاريخ', 'الوقت']);
-    if (!logList.length) aoa.push(['لا يوجد']);
-    logList.forEach(function (e) {
+    if (!LGx.groups.length) aoa.push(['لا يوجد']);
+    function pushRow(e) {
       aoa.push([e.kind, e.party || '', (e.amt === null || e.amt === undefined) ? '' : B.num(e.amt),
         e.dets.map(function (d) { return d.k + ': ' + d.v; }).join(' · '),
         e.src || '', e.note || '', d2s(e.date), e.time || '']);
+    }
+    LGx.groups.forEach(function (g) {
+      marks.push({ row: aoa.length + 1, c: g.xl });
+      aoa.push(['— ' + g.title + ' (' + g.items.length + ')']);
+      g.subs.forEach(function (sb) {
+        if (sb.title) aoa.push(['  ' + sb.title]);
+        if (sb.workers) {
+          sb.workers.forEach(function (w) {
+            aoa.push(['· ' + w.name]);
+            w.items.forEach(pushRow);
+          });
+        } else {
+          sb.items.forEach(pushRow);
+        }
+      });
     });
-    if (logList.length) aoa.push(['إجمالي حركات اليوم (بدون التحصيلات والعمالة)', '', B.num(tx.grand), '', '', '', '', '']);
+    if (LGx.shown) aoa.push(['إجمالي حركات اليوم (بدون التحصيلات والعمالة)', '', B.num(tx.grand), '', '', '', '', '']);
     gap();
     head('ملاحظات اليوم', 'purple');
     aoa.push(['النص', 'المصدر', 'التاريخ']);
@@ -8115,7 +8212,7 @@ nav.tabs a svg{width:21px;height:21px}
       var img = canvas.toDataURL('image/jpeg', 0.92);
       var y = 12;
       // ورقة واحدة: لو الفرق بسيط بنصغّر الكشف كله على صفحة A4 واحدة بدل صفحة تانية
-      if (opts.fitOne && imgH > (ph - 24) && imgH <= (ph - 24) * 2.4) {
+      if (opts.fitOne && imgH > (ph - 24) && imgH <= (ph - 24) * 2.4 && ((ph - 24) / imgH) >= 0.85) {
         var sc = (ph - 24) / imgH;
         var w2 = imgW * sc, h2 = imgH * sc;
         pdf.addImage(img, 'JPEG', 12 + (imgW - w2) / 2, 12, w2, h2);
@@ -9768,8 +9865,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='247';
-window.BARANIK_VER=15;;
+window.BARANIK_BUILD='248';
+window.BARANIK_VER=16;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
