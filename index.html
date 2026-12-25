@@ -518,7 +518,7 @@ nav.tabs a svg{width:21px;height:21px}
       var sell = 0, paid = 0, rem = 0, profit = 0;
       g[name].forEach(function (r) {
         sell += c(extSell(r)); paid += c(r.paidFromCustomer);
-        rem += c(extRemainingCustomer(r)); profit += c(extProfit(r));
+        rem += c(extRemainingCustomer(r)); profit += c(extNet(r));
       });
       out.push({ name: name, rows: g[name].length, sell: money(sell), paid: money(paid), remaining: money(rem), profit: money(profit) });
     });
@@ -5552,6 +5552,17 @@ nav.tabs a svg{width:21px;height:21px}
     var f = function (arr) { return (arr || []).filter(function (r) { return monthOf(r.date) === month; }); };
     return { sales: f(S.sales), raw: f(S.raw), ext: f(S.ext), truck: f(S.truck) };
   }
+  // ربح الخارجي لشهر: من شاشة الخارجي + من حركات المبيعات اللي مصدرها خارجي (نفس المعادلة)
+  function salesExtProfitMonth(month) {
+    var t = 0;
+    (S.sales || []).forEach(function (x) {
+      if (!isExtSrc(x)) return;
+      if (monthOf(x.date) !== month) return;
+      var pf = saleExtProfit(x);
+      if (pf !== null) t += B.c(pf);
+    });
+    return B.money(t);
+  }
   function monthSummary(month) {
     var r = monthRows(month);
     var sales = 0, collect = 0, tanzeel = 0, opening = 0, rawBuy = 0, rawPaid = 0;
@@ -5564,16 +5575,17 @@ nav.tabs a svg{width:21px;height:21px}
     });
     r.raw.forEach(function (x) { rawBuy += B.c(B.rawTotal(x)); rawPaid += B.c(x.paid); });
     var et = B.extTotals(r.ext);
+    var extProfAll = B.money(B.c(et.profit) + B.c(salesExtProfitMonth(month)));
     var tt = B.truckTotals(r.truck);
     var costs = B.costModel(effectiveCosts(costMonth()), S.meta, S.rolls);
     var expTotal = 0;
     (S.expenses || []).forEach(function (x) { if (monthOf(x.date) === month) expTotal += B.c(x.amount); });
     expTotal += B.c(fixedTotal(month));
     var wagesTotal = wagesForMonth(month);
-    var net = sales - rawBuy - expTotal - wagesTotal + B.c(et.profit);
+    var net = sales - rawBuy - expTotal - wagesTotal + B.c(extProfAll);
     return {
       sales: B.money(sales), collect: B.money(collect), tanzeel: B.money(tanzeel), opening: B.money(opening),
-      rawBuy: B.money(rawBuy), rawPaid: B.money(rawPaid), extProfit: et.profit, extSell: et.sell,
+      rawBuy: B.money(rawBuy), rawPaid: B.money(rawPaid), extProfit: extProfAll, extSell: et.sell,
       expenses: costs.monthly, varExpenses: B.money(expTotal), wages: B.money(wagesTotal), truck: tt, net: B.money(net),
       counts: { sales: r.sales.length, raw: r.raw.length, ext: r.ext.length, truck: r.truck.length }
     };
@@ -9715,8 +9727,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='241';
-window.BARANIK_VER=9;;
+window.BARANIK_BUILD='242';
+window.BARANIK_VER=10;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
