@@ -4803,18 +4803,19 @@ nav.tabs a svg{width:21px;height:21px}
     h += '<div class="note" style="margin-top:14px;font-size:11px">كل الأرقام فوق محسوبة أوتوماتيك من الحركات المسجلة — أي حركة تضيفها بتظهر هنا وفي تقرير اليوم على طول من غير إدخال تاني.</div>';
     return h;
   }
-  function todayHtml() {
+  function todayHtml(compact) {
+    compact = !!compact;
     var d = todayData();
     var t = dayTx(ui.todayDate || todayISO());
-    var th = 'padding:6px 5px;font-size:10.5px;color:#7C8B85;font-weight:700;text-align:right;border-bottom:1px solid #E3EBE8';
-    var td = 'padding:6.5px 5px;font-size:12.5px;border-bottom:1px solid #F1F5F3;color:#1B2B27';
+    var th = 'padding:4px 4px;font-size:9px;color:#7C8B85;font-weight:700;text-align:right;border-bottom:1px solid #E3EBE8';
+    var td = 'padding:4px 4px;font-size:10px;border-bottom:1px solid #F1F5F3;color:#1B2B27';
     var tdn = td + ';direction:ltr;text-align:right;font-variant-numeric:tabular-nums;font-weight:700';
     // بلوك بلون مميز: رأس ملوّن + إطار بنفس اللون + مسافة بين البلوكات
     function blkOpen(col, bg, bd, title, count) {
-      return '<div style="border:1px solid ' + bd + ';border-radius:10px;overflow:hidden">' +
-        '<div style="background:' + bg + ';color:' + col + ';padding:7px 10px;font-size:12px;font-weight:800;border-bottom:1px solid ' + bd + '">' + title +
-        '<span style="font-size:9.5px;font-weight:700;opacity:.8;margin-inline-start:6px">' + count + '</span></div>' +
-        '<div style="padding:8px 10px">';
+      return '<div style="border:1px solid ' + bd + ';border-radius:9px;overflow:hidden">' +
+        '<div style="background:' + bg + ';color:' + col + ';padding:4px 8px;font-size:10.5px;font-weight:800;border-bottom:1px solid ' + bd + '">' + title +
+        '<span style="font-size:8.5px;font-weight:700;opacity:.8;margin-inline-start:6px">' + count + '</span></div>' +
+        '<div style="padding:5px 7px">';
     }
     var RED = ['#B3261E', '#FDF1EF', '#F0D5D0'], GOLD = ['#8A6A12', '#FBF4E2', '#EBD9A4'],
       BLUE = ['#0B5B7A', '#EAF2F7', '#CBDDE8'], GREEN = ['#2E6B57', '#E9F3EE', '#C6DFD4'],
@@ -4824,23 +4825,23 @@ nav.tabs a svg{width:21px;height:21px}
     // الهيدر
     h += '<table style="width:100%;border-collapse:collapse"><tr>' +
       '<td style="padding:0 0 7px 0;vertical-align:top;border-bottom:1.5px solid #0E3B32">' +
-      '<div style="font-size:19px;font-weight:800;color:#0E3B32">' + esc(S.meta.factory || '') + '</div>' +
+      '<div style="font-size:16px;font-weight:800;color:#0E3B32">' + esc(S.meta.factory || '') + '</div>' +
       '<div style="font-size:9.5px;color:#7C8B85;margin-top:2px">' + esc(S.meta.address || '') + '</div>' +
       '<div style="font-size:11px;font-weight:700;color:#1D4B41;margin-top:3px">' + esc(S.meta.owner || '') + (S.meta.phone ? ' — ' + esc(S.meta.phone) : '') + '</div></td>' +
-      '<td style="padding:0 0 7px 0;vertical-align:top;text-align:left;width:150px;border-bottom:1.5px solid #0E3B32">' +
+      '<td style="padding:0 0 7px 0;vertical-align:top;text-align:left;width:170px;border-bottom:1.5px solid #0E3B32">' +
       '<div style="font-size:10px;color:#5C6B65">تقرير اليوم</div>' +
-      '<div style="font-size:14px;font-weight:800;color:#0E3B32;margin-top:1px">' + d2s(t.date) + '</div></td></tr></table>';
+      '<div style="font-size:12px;font-weight:800;color:#0E3B32;margin-top:1px;direction:ltr;text-align:left;white-space:nowrap">' + d2s(t.date) + '</div></td></tr></table>';
     // شريط الأرقام
     function pc(label, val, bg, bd, col, lblCol) {
-      return '<td style="width:25%;padding:4px;vertical-align:top"><div style="background:' + bg + ';border:1px solid ' + bd + ';border-radius:9px;padding:9px 10px">' +
-        '<div style="font-size:9.5px;color:' + (lblCol || '#6E7A74') + ';font-weight:700">' + label + '</div>' +
-        '<div style="font-size:18px;font-weight:800;color:' + col + ';direction:ltr;text-align:right;font-variant-numeric:tabular-nums;margin-top:1px">' + val + '</div></div></td>';
+      return '<td style="width:25%;padding:3px;vertical-align:top"><div style="background:' + bg + ';border:1px solid ' + bd + ';border-radius:8px;padding:5px 8px">' +
+        '<div style="font-size:8.5px;color:' + (lblCol || '#6E7A74') + ';font-weight:700">' + label + '</div>' +
+        '<div style="font-size:14px;font-weight:800;color:' + col + ';direction:ltr;text-align:right;font-variant-numeric:tabular-nums;margin-top:0">' + val + '</div></div></td>';
     }
     // شريط الأرقام
     function pc(label, val, bg, bd, col, lblCol) {
-      return '<td style="width:25%;padding:4px;vertical-align:top"><div style="background:' + bg + ';border:1px solid ' + bd + ';border-radius:9px;padding:9px 10px">' +
-        '<div style="font-size:9.5px;color:' + (lblCol || '#6E7A74') + ';font-weight:700">' + label + '</div>' +
-        '<div style="font-size:18px;font-weight:800;color:' + col + ';direction:ltr;text-align:right;font-variant-numeric:tabular-nums;margin-top:1px">' + val + '</div></div></td>';
+      return '<td style="width:25%;padding:3px;vertical-align:top"><div style="background:' + bg + ';border:1px solid ' + bd + ';border-radius:8px;padding:5px 8px">' +
+        '<div style="font-size:8.5px;color:' + (lblCol || '#6E7A74') + ';font-weight:700">' + label + '</div>' +
+        '<div style="font-size:14px;font-weight:800;color:' + col + ';direction:ltr;text-align:right;font-variant-numeric:tabular-nums;margin-top:0">' + val + '</div></div></td>';
     }
     h += '<table style="width:100%;border-collapse:collapse;margin-top:8px"><tr>' +
       pc('مديونية العملاء', fmt(d.customersTotal), '#FDF6E3', '#EBD9A4', '#B3261E', '#8A6A12') +
@@ -4902,44 +4903,57 @@ nav.tabs a svg{width:21px;height:21px}
     h += '<table style="width:100%;border-collapse:separate;border-spacing:14px 0;margin:6px -14px 0"><tr>' +
       '<td style="width:50%;vertical-align:top;padding:0">' + left + '</td>' +
       '<td style="width:50%;vertical-align:top;padding:0">' + right + '</td></tr></table>';
-    // سجل اليوم بالتفصيل — كل حركة بسطرها
+    // سجل اليوم بالتفصيل + ملاحظات اليوم
     var logList = dayLog(t.date);
-    h += '<div style="margin-top:14px">' + blk(GREEN, 'سجل اليوم بالتفصيل', logList.length + ' حركة');
-    if (!logList.length) h += '<div style="font-size:9.5px;color:#777">لا يوجد.</div>';
+    var F = compact
+      ? { rowPad: '2.5px 4px', kind: '7.5px', party: '9.5px', amt: '9.5px', det: '7.5px', note: '9px', noteMeta: '7px', sum: '8.5px', amtW: '74px', badge: '0.5px 4px' }
+      : { rowPad: '6px 6px', kind: '9px', party: '12px', amt: '12px', det: '9.5px', note: '12px', noteMeta: '9px', sum: '10.5px', amtW: '110px', badge: '1.5px 7px' };
+    var logH = blk(GREEN, 'سجل اليوم بالتفصيل', logList.length + ' حركة');
+    if (!logList.length) logH += '<div style="font-size:9px;color:#777">لا يوجد.</div>';
     else {
-      h += '<table style="width:100%;border-collapse:collapse"><tbody>';
+      logH += '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><tbody>';
       logList.forEach(function (e) {
-        h += '<tr><td style="padding:7px 6px;border-bottom:1px solid #F1F5F3">' +
-          '<table style="width:100%;border-collapse:collapse"><tr><td style="vertical-align:top;padding:0">' +
-          '<span style="background:' + e.bg + ';color:' + e.col + ';border-radius:9px;padding:1.5px 7px;font-size:9px;font-weight:800">' + esc(e.kind) + '</span>' +
-          '<span style="font-size:12px;font-weight:800;color:#1B2B27;margin-inline-start:7px">' + esc(e.party || '—') + '</span></td>' +
-          (e.amt === null || e.amt === undefined ? '' : '<td style="text-align:left;width:110px;padding:0;font-size:12px;font-weight:800;color:#0E3B32;direction:ltr;font-variant-numeric:tabular-nums">' + fmt(e.amt) + '</td>') +
+        logH += '<tr><td style="padding:' + F.rowPad + ';border-bottom:1px solid #F1F5F3;vertical-align:top">' +
+          '<table style="width:100%;border-collapse:collapse"><tr>' +
+          '<td style="padding:0;vertical-align:top">' +
+          '<span style="background:' + e.bg + ';color:' + e.col + ';border-radius:7px;padding:' + F.badge + ';font-size:' + F.kind + ';font-weight:800">' + esc(e.kind) + '</span>' +
+          '<span style="font-size:' + F.party + ';font-weight:800;color:#1B2B27;margin-inline-start:5px">' + esc(e.party || '—') + '</span>' +
+          (e.time ? '<span style="font-size:' + F.kind + ';color:#98A6A1;margin-inline-start:4px">' + esc(e.time) + '</span>' : '') +
+          '</td>' +
+          (e.amt === null || e.amt === undefined ? '' : '<td style="text-align:left;width:' + F.amtW + ';padding:0;font-size:' + F.amt + ';font-weight:800;color:#0E3B32;direction:ltr;font-variant-numeric:tabular-nums">' + fmt(e.amt) + '</td>') +
           '</tr></table>' +
-          (e.dets.length ? '<div style="font-size:9.5px;color:#42524C;margin-top:3px;line-height:1.6">' +
+          (e.dets.length ? '<div style="font-size:' + F.det + ';color:#42524C;margin-top:1px;line-height:1.45">' +
             e.dets.map(function (d) { return '<span style="color:#8A9994">' + esc(d.k) + ':</span> ' + esc(d.v); }).join(' &nbsp;·&nbsp; ') + '</div>' : '') +
-          '<div style="font-size:8.5px;color:#98A6A1;margin-top:3px">التاريخ: ' + d2s(e.date) + (e.time ? ' · اتسجلت ' + e.time : '') + '</div>' +
+          (compact ? '' : '<div style="font-size:8.5px;color:#98A6A1;margin-top:3px">التاريخ: ' + d2s(e.date) + (e.time ? ' · اتسجلت ' + e.time : '') + '</div>') +
           '</td></tr>';
       });
-      h += '</tbody></table>';
-      h += '<div style="border-top:1px solid #DEE8E4;margin-top:6px;padding-top:6px;font-size:10.5px;font-weight:800;color:#0E3B32">إجمالي حركات اليوم (بدون التحصيلات والعمالة): <span style="direction:ltr">' + fmt(t.grand) + '</span></div>';
+      logH += '</tbody></table>';
+      logH += '<div style="border-top:1px solid #DEE8E4;margin-top:4px;padding-top:4px;font-size:' + F.sum + ';font-weight:800;color:#0E3B32">إجمالي حركات اليوم (بدون التحصيلات والعمالة): <span style="direction:ltr">' + fmt(t.grand) + '</span></div>';
     }
-    h += '</div></div>';
-    // ملاحظات اليوم
-    h += '<div style="margin-top:14px">' + blk(PURPLE, 'ملاحظات اليوم', t.notes.length + ' ملاحظة');
-    if (!t.notes.length) h += '<div style="font-size:9.5px;color:#777">لا يوجد.</div>';
+    logH += '</div></div>';
+    var notesH = blk(PURPLE, 'ملاحظات اليوم', t.notes.length + ' ملاحظة');
+    if (!t.notes.length) notesH += '<div style="font-size:9px;color:#777">لا يوجد.</div>';
     else {
-      h += '<table style="width:100%;border-collapse:collapse"><tbody>';
+      notesH += '<table style="width:100%;border-collapse:collapse;table-layout:fixed"><tbody>';
       t.notes.forEach(function (n) {
-        h += '<tr><td style="padding:8px 6px;border-bottom:1px solid #F1F5F3">' +
-          '<div style="font-size:12px;font-weight:700;color:#1B2B27;line-height:1.55">' + esc(n.text) + '</div>' +
-          '<div style="font-size:9px;color:#7C8B85;margin-top:3px">' +
-          '<span style="background:#F2EEF8;color:#6B4E9E;border-radius:9px;padding:1px 7px;font-weight:800">' + esc(n.src) + '</span>' +
-          '<span style="margin-inline-start:7px">التاريخ: <span style="direction:ltr;display:inline-block">' + (n.date ? d2s(n.date) : '—') + '</span></span>' +
+        notesH += '<tr><td style="padding:' + F.rowPad + ';border-bottom:1px solid #F1F5F3;vertical-align:top">' +
+          '<div style="font-size:' + F.note + ';font-weight:700;color:#1B2B27;line-height:1.45">' + esc(n.text) + '</div>' +
+          '<div style="font-size:' + F.noteMeta + ';color:#7C8B85;margin-top:2px">' +
+          '<span style="background:#F2EEF8;color:#6B4E9E;border-radius:7px;padding:' + F.badge + ';font-weight:800">' + esc(n.src) + '</span>' +
+          '<span style="margin-inline-start:5px">' + (n.date ? d2s(n.date) : '—') + '</span>' +
           '</div></td></tr>';
       });
-      h += '</tbody></table>';
+      notesH += '</tbody></table>';
     }
-    h += '</div></div>';
+    notesH += '</div></div>';
+    if (compact) {
+      h += '<table style="width:100%;border-collapse:collapse;table-layout:fixed;margin-top:8px"><tr>' +
+        '<td style="width:60%;vertical-align:top;padding:0 0 0 5px">' + logH + '</td>' +
+        '<td style="width:40%;vertical-align:top;padding:0 5px 0 0">' + notesH + '</td></tr></table>';
+    } else {
+      h += '<div style="margin-top:14px">' + logH + '</div>';
+      h += '<div style="margin-top:14px">' + notesH + '</div>';
+    }
     h += '<div style="padding:10px 2px 2px;font-size:8.5px;color:#8A9994">الأرقام محسوبة من الحركات المسجلة · بيظهر بس الحسابات اللي عليها رصيد · الدفعات بتتخصم من رصيد المصنع.</div>';
     h += '</div>';
     return h;
@@ -5019,7 +5033,7 @@ nav.tabs a svg{width:21px;height:21px}
     S.meta.lastExport = todayISO(); save(); render();
   }
   function exportTodayPdf() {
-    pdfFromHtmlString(todayHtml(), 'تقرير-اليوم-' + todayISO() + '.pdf', { fitOne: true });
+    pdfFromHtmlString(todayHtml(true), 'تقرير-اليوم-' + todayISO() + '.pdf', { fitOne: true });
   }
 
   /* ---------------- الإيصالات (IndexedDB + PDF) ---------------- */
@@ -9754,8 +9768,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='246';
-window.BARANIK_VER=14;;
+window.BARANIK_BUILD='247';
+window.BARANIK_VER=15;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
