@@ -2253,7 +2253,19 @@ nav.tabs a svg{width:21px;height:21px}
     });
     h += '<div class="row"><div class="grow"><div class="name">الإجمالي</div></div><div class="amt num">' + fmt(m.monthly) + '</div></div>';
     h += '</div></div>';
-    h += '<div class="sec"><div class="sec-h"><h2>تكلفة البرنيكة</h2></div><div class="card" style="padding:6px 10px"><table class="mini"><thead><tr>' +
+    var kgCommon = null, kgSame = (S.rolls || []).length > 0;
+    (S.rolls || []).forEach(function (r, i) {
+      var v = B.num(r.kgPrice);
+      if (i === 0) kgCommon = v; else if (Math.abs(v - kgCommon) > 1e-9) kgSame = false;
+    });
+    h += '<div class="sec"><div class="sec-h"><h2>تكلفة البرنيكة</h2></div>' +
+      '<div class="card" style="padding:10px;margin-bottom:8px">' +
+      '<div class="kv"><span class="k">سعر الكيلو — بيتطبق على كل البرانيك</span>' +
+      '<input data-kgall inputmode="decimal" type="number" step="0.01" value="' + (kgSame && kgCommon ? B.num(kgCommon) : '') + '" placeholder="' + (kgSame ? 'مثال 14.50' : 'متفاوتة') + '" style="width:130px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;text-align:left;font-size:15px">' +
+      '</div>' +
+      '<div class="note" id="kgNote" style="margin-top:6px">' + (kgSame ? '' : 'الأسعار تحت مختلفة دلوقتي. ') + 'اكتب الرقم هنا مرة واحدة — كل صفوف الجدول تحت بتتحدث في نفس اللحظة. لو عايز سعر مختلف لبرنيكة واحدة، اضغط على الصف وغيّره لوحده.</div>' +
+      '</div>' +
+      '<div class="card" style="padding:6px 10px"><table class="mini"><thead><tr>' +
       '<th>البرنيكة</th><th>خامة/جرام</th><th>سعر الكيلو</th><th>خامة</th><th>+ مصروف</th><th>الإجمالي</th></tr></thead><tbody>';
     m.types.forEach(function (t, i) {
       h += '<tr data-edit="roll" data-id="' + i + '"><td><b>' + esc(t.roll) + '</b></td><td>' + fmtNum(t.grams) + '</td><td>' + fmtNum(t.kgPrice, 2) +
@@ -7194,6 +7206,26 @@ nav.tabs a svg{width:21px;height:21px}
     }
     if (e.target && e.target.id === 'rangeFrom') { ui.rFrom = e.target.value; return; }
     if (e.target && e.target.id === 'rangeTo') { ui.rTo = e.target.value; return; }
+    if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-kgall')) {
+      var rawKg = e.target.value;
+      if (rawKg === '' || rawKg === null || rawKg === undefined) return;
+      var kgv = B.num(rawKg);
+      if (!(kgv > 0)) return;
+      (S.rolls || []).forEach(function (r) { r.kgPrice = kgv; });
+      save();
+      var mmk = B.costModel(effectiveCosts(costMonth()), S.meta, S.rolls);
+      var nt = document.getElementById('kgNote');
+      if (nt) nt.textContent = 'اكتب الرقم هنا مرة واحدة — كل صفوف الجدول تحت بتتحدث في نفس اللحظة. لو عايز سعر مختلف لبرنيكة واحدة، اضغط على الصف وغيّره لوحده.';
+      var trk = document.querySelectorAll('tr[data-edit="roll"]');
+      for (var tk = 0; tk < trk.length; tk++) {
+        var tp = mmk.types[tk]; if (!tp) continue;
+        var tdsk = trk[tk].children;
+        if (tdsk[2]) tdsk[2].textContent = fmtNum(tp.kgPrice, 2);
+        if (tdsk[3]) tdsk[3].textContent = fmtNum(tp.rawCost, 2);
+        if (tdsk[5]) tdsk[5].innerHTML = '<b>' + fmtNum(tp.totalCost, 2) + '</b>';
+      }
+      return;
+    }
     if (e.target && e.target.hasAttribute && e.target.hasAttribute('data-costedit')) {
       var cid = e.target.getAttribute('data-costedit');
       var cost = (S.costs || []).filter(function (x) { return x.id === cid; })[0];
@@ -9865,8 +9897,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='248';
-window.BARANIK_VER=16;;
+window.BARANIK_BUILD='249';
+window.BARANIK_VER=17;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
