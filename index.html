@@ -1824,7 +1824,7 @@ nav.tabs a svg{width:21px;height:21px}
       (Number(r.freight) && !hideFreight ? '<span style="opacity:.5">·</span><span>نولون ' + fmt(r.freight) + '</span>' : '') +
       '</div>' +
       (isExtSrc(r) ? '<div style="margin-top:2px;font-size:11px;color:#0B5B7A;font-weight:700">جاي من ' + esc(extSrcName(r)) +
-        (hasExtCost(r) ? ' · بــ ' + fmt(B.num(r.extCost)) : ' · التكلفة غير محددة') +
+        (hasExtCost(r) ? ' · سعر البرنيكة ' + fmt(saleExtUnit(r)) + ' · تكلفة المورد ' + fmt(saleExtCost(r)) : ' · التكلفة غير محددة') +
         (saleFreight(r) ? ' · النولون ' + fmt(saleFreight(r)) : '') +
         (saleExtProfit(r) === null ? '' : ' · ربح الخارجي ' + fmt(saleExtProfit(r))) + '</div>' : '') +
       '<div style="display:flex;align-items:center;gap:8px;margin-top:4px">' +
@@ -2838,17 +2838,17 @@ nav.tabs a svg{width:21px;height:21px}
     if (!sale && r.extId) ext = (S.ext || []).filter(function (x) { return x.id === r.extId; })[0];
     if (sale) {
       if (!isExtSrc(sale)) return null;
-      return { from: extSrcName(sale), cost: hasExtCost(sale) ? B.num(sale.extCost) : null, freight: saleFreight(sale), profit: saleExtProfit(sale) };
+      return { from: extSrcName(sale), cost: saleExtCost(sale), unit: saleExtUnit(sale), freight: saleFreight(sale), profit: saleExtProfit(sale) };
     }
     if (ext) {
-      return { from: String(ext.person || '').trim() || 'غير محدد', cost: B.extTotal(ext), freight: B.num(ext.freight), profit: B.extNet(ext) };
+      return { from: String(ext.person || '').trim() || 'غير محدد', cost: B.extTotal(ext), unit: B.num(ext.buyPrice) || null, freight: B.num(ext.freight), profit: B.extNet(ext) };
     }
     if (String(truckWorkType(r)) === 'خارجي') return { from: 'غير محدد', cost: null, profit: null };
     return null;
   }
   function truckExtLine(xi) {
     if (!xi) return '';
-    return 'جاي من ' + xi.from + ' · بــ ' + (xi.cost === null ? 'غير محدد' : fmt(xi.cost)) +
+    return 'جاي من ' + xi.from + (xi.unit ? ' · سعر البرنيكة ' + fmt(xi.unit) : '') + ' · بــ ' + (xi.cost === null ? 'غير محدد' : fmt(xi.cost)) +
       (B.num(xi.freight) ? ' · النولون ' + fmt(xi.freight) : '') +
       (xi.profit === null ? '' : ' · ربح الخارجي ' + fmt(xi.profit));
   }
@@ -4608,7 +4608,9 @@ nav.tabs a svg{width:21px;height:21px}
       if (B.num(r.advance)) dets.push(det('سلف عربيه', fmt(B.num(r.advance))));
       if (isExtSrc(r)) {
         dets.push(det('جاي من مين', extSrcName(r)));
-        dets.push(det('بكام (تكلفة)', hasExtCost(r) ? fmt(B.num(r.extCost)) : 'غير محدد'));
+        dets.push(det('سعر البرنيكة من المورد', hasExtCost(r) ? fmt(saleExtUnit(r)) : 'غير محدد'));
+        if (saleExtCost(r) !== null) dets.push(det('تكلفة المورد (العدد × السعر)', fmt(saleExtCost(r))));
+        if (saleFreight(r)) dets.push(det('النولون', fmt(saleFreight(r))));
         if (saleExtProfit(r) !== null) dets.push(det('ربح الخارجي', fmt(saleExtProfit(r))));
       }
       add({ kind: 'مبيعات', bg: '#0E3B32', col: '#F3E3B0', party: r.customer, amt: B.saleTotal(r),
@@ -5994,7 +5996,7 @@ nav.tabs a svg{width:21px;height:21px}
       { k: 'customer', label: 'العميل', type: 'text', value: row.customer || '', list: withWalkIn(names(S.sales, 'customer')), placeholder: 'اسم العميل' },
       { k: 'supplier', label: 'مورد (مصدر الشغل)', type: 'select', value: row.supplier || 'مصنع', options: supplierOptions(row.supplier), hint: 'مصنع أو خارجي' },
       { k: 'extFrom', label: 'جاي من مين (المورد الخارجي)', type: 'text', value: row.extFrom || '', list: extPeopleNames(), placeholder: 'اسم المورد الخارجي', showIf: function (v) { return String(v.supplier || '').trim() === 'خارجي'; } },
-      { k: 'extCost', label: 'بكام (إجمالي مبلغ المورد)', type: 'number', value: row.extCost === undefined || row.extCost === null ? '' : row.extCost, hint: 'إجمالي اللي دفعته للمورد للحركة دي (مش سعر الوحدة) — ربح الخارجي = إجمالي البيع − المبلغ ده − النولون', showIf: function (v) { return String(v.supplier || '').trim() === 'خارجي'; } },
+      { k: 'extCost', label: 'سعر البرنيكة من المورد', type: 'number', value: row.extCost === undefined || row.extCost === null ? '' : row.extCost, hint: 'سعر البرنيكة الواحدة من المورد — إجمالي التكلفة = العدد × السعر، وربح الخارجي = إجمالي البيع − التكلفة − النولون', showIf: function (v) { return String(v.supplier || '').trim() === 'خارجي'; } },
       { k: 'desc', label: 'بيان', type: 'text', value: row.desc || '', placeholder: 'تفاصيل لو فيه' },
       { k: 'roll', label: 'البرانيك', type: 'number', value: row.roll || '', list: rollOptions(), placeholder: '16 / 18 / 22 / 27' },
       { k: 'count', label: 'العدد', type: 'number', value: row.count === undefined ? '' : row.count },
@@ -6019,10 +6021,20 @@ nav.tabs a svg{width:21px;height:21px}
     if (linked) return B.num(linked.freight);
     return B.num(r.freight);
   }
-  // ربح الخارجي = إجمالي البيع للعميل − مبلغ المورد − النولون المسجل على الحركة
+  // سعر البرنيكة الواحدة من المورد (اللي بيتكتب في الحركة)
+  function saleExtUnit(r) {
+    return hasExtCost(r) ? B.num(r.extCost) : null;
+  }
+  // إجمالي تكلفة المورد = العدد × سعر البرنيكة من المورد
+  function saleExtCost(r) {
+    var u = saleExtUnit(r);
+    if (u === null) return null;
+    return B.r2(B.num(r.count) * u);
+  }
+  // ربح الخارجي = إجمالي البيع للعميل − (العدد × سعر البرنيكة من المورد) − النولون المسجل على الحركة
   function saleExtProfit(r) {
     if (!hasExtCost(r)) return null;
-    return B.r2(B.saleTotal(r) - B.num(r.extCost) - saleFreight(r));
+    return B.r2(B.saleTotal(r) - saleExtCost(r) - saleFreight(r));
   }
   function extSrcName(r) {
     var n = String((r && r.extFrom) || '').trim();
@@ -6039,8 +6051,9 @@ nav.tabs a svg{width:21px;height:21px}
     var rem = B.saleRemaining(v);
     if (isExtSrc(v) && String(v.extCost === undefined || v.extCost === null ? '' : v.extCost).trim() !== '') {
       var fr = saleFreight(v);
-      var pr = B.r2(total - B.num(v.extCost) - fr);
-      return { label: 'البيع ' + fmt(total, true) + ' − المورد ' + fmt(B.num(v.extCost), true) + (fr ? ' − النولون ' + fmt(fr, true) : '') + ' = ربح الخارجي ' + fmt(pr), value: fmt(rem) };
+      var cost = B.r2(B.num(v.count) * B.num(v.extCost));
+      var pr = B.r2(total - cost - fr);
+      return { label: 'البيع ' + fmt(total, true) + ' − تكلفة المورد (' + fmtNum(v.count) + ' × ' + fmt(B.num(v.extCost), true) + ' = ' + fmt(cost, true) + ')' + (fr ? ' − النولون ' + fmt(fr, true) : '') + ' = ربح الخارجي ' + fmt(pr), value: fmt(rem) };
     }
     return { label: 'التكلفه ' + fmt(total, true) + ' — المتبقي', value: fmt(rem) };
   }
@@ -9701,8 +9714,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='239';
-window.BARANIK_VER=7;;
+window.BARANIK_BUILD='240';
+window.BARANIK_VER=8;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
