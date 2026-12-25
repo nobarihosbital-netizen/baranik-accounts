@@ -3272,11 +3272,18 @@ nav.tabs a svg{width:21px;height:21px}
           date: r.date, roll: r.roll, src: isSup ? 'خامة' : '', supplier: isSup ? String(r.supplier || '').trim() : '',
           total: isSup ? B.rawTotal(r) : B.extTotal(r), paid: B.num(r.paid),
           big: isSup ? B.rawRemaining(r) : B.extRemaining(r), lbl: 'المتبقي',
-          desc: r.desc || '', qty: isSup ? r.weight : r.count, unit: isSup ? r.pricePerKg : r.price, pay: false, wo: 0
+          desc: r.desc || '', qty: isSup ? r.weight : r.count, unit: isSup ? r.pricePerKg : r.price, pay: false, wo: 0,
+          remVal: isSup ? B.rawRemaining(r) : null
         });
       });
     }
     lst.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+    // كشف المورد: رصيد تراكمي لكل حركة على الترتيب الزمني + عرض من الأقدم للأحدث
+    if (ui.stmtKind === 'supplier') {
+      lst = lst.slice().sort(function (a, b) { return String(a.date || '').localeCompare(String(b.date || '')); });
+      var accSup = B.c(openBal);
+      lst.forEach(function (r) { accSup += B.c(r.remVal); r.bal = B.money(accSup); });
+    }
     lst.forEach(function (r) {
       h += '<div class="row"><div class="grow"><div class="name" style="font-size:15.5px">' + d2s(r.date) +
         (rollTxt(r.roll) ? ' · برنيكة ' + esc(rollTxt(r.roll)) : '') +
@@ -3287,7 +3294,7 @@ nav.tabs a svg{width:21px;height:21px}
         ].concat(ui.stmtUnit ? ['سعر الواحدة: ' + fmtNum(r.unit, 2)] : []).concat([
           (B.c(r.total) ? 'الإجمالي: ' + fmt(r.total, true) : '')
         ]).filter(Boolean).join(' · ') + (r.desc ? ' · ' + esc(r.desc) : '') + '</div>' +
-        '<div class="meta">' + (r.pay ? 'فلوس واصلة من العميل' : 'مدفوع ' + fmt(r.paid)) + (r.wo ? ' · فصال ' + fmt(r.wo) : '') + '</div></div>' +
+        '<div class="meta">' + (ui.stmtKind === 'supplier' && r.bal !== undefined ? 'الرصيد: ' + fmt(r.bal) + ' · ' : '') + (r.pay ? 'فلوس واصلة من العميل' : 'مدفوع ' + fmt(r.paid)) + (r.wo ? ' · فصال ' + fmt(r.wo) : '') + '</div></div>' +
         '<div class="amt ' + (r.pay ? 'green' : r.big > 0 ? 'red' : 'green') + ' num">' + fmt(r.big) + '<small>' + r.lbl + '</small></div></div>';
     });
     h += '<div class="row" style="background:#F6EFD8"><div class="grow"><div class="name" style="font-size:15.5px">الرصيد النهائي</div>' +
@@ -3655,13 +3662,17 @@ nav.tabs a svg{width:21px;height:21px}
     var openingR = 0;
     allRaw.forEach(function (r) { if (String(r.date || '').slice(0, 10) < ui.rFrom) openingR += B.c(B.rawRemaining(r)); });
     var rows0 = allRaw.filter(function (r) { return inRange(r.date); });
-    rows0 = rows0.slice().sort(byDateDesc);
+    // ترتيب زمني من الأقدم للأحدث عشان عمود «الرصيد» يمشي ورا بعضه وينتهي بالرصيد النهائي
+    rows0 = rows0.slice().sort(function (a, b) { return String(a.date || '').localeCompare(String(b.date || '')); });
     var showUnit = !!ui.stmtUnit;
     var cols = ['التاريخ', 'المورد', 'الكمية'].concat(showUnit ? ['سعر الكيلو'] : [])
-      .concat(['الإجمالي', 'المدفوع', 'المتبقي', 'ملاحظات']);
+      .concat(['الإجمالي', 'المدفوع', 'المتبقي', 'الرصيد', 'ملاحظات']);
+    // الرصيد التراكمي = رصيد ما قبل الفترة + (الإجمالي − المدفوع) لكل حركة على الترتيب الزمني
+    var runR = openingR;
     var rows = rows0.map(function (r) {
+      runR += B.c(B.rawRemaining(r));
       return [d2s(r.date), esc(r.supplier || ''), fmtNum(r.weight)].concat(showUnit ? [fmtNum(r.pricePerKg, 2)] : [])
-        .concat([fmt(B.rawTotal(r)), fmt(r.paid), fmt(B.rawRemaining(r)), esc(r.notes || '')]);
+        .concat([fmt(B.rawTotal(r)), fmt(r.paid), fmt(B.rawRemaining(r)), fmt(B.money(runR)), esc(r.notes || '')]);
     });
     var rem = 0;
     rows0.forEach(function (r) { rem += B.c(B.rawRemaining(r)); });
@@ -9743,8 +9754,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='245';
-window.BARANIK_VER=13;;
+window.BARANIK_BUILD='246';
+window.BARANIK_VER=14;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
