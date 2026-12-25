@@ -1931,6 +1931,8 @@ nav.tabs a svg{width:21px;height:21px}
       '<div class="t"><div class="k">المتبقي</div><div class="v red num">' + fmt(B.money(rem)) + '</div></div></div>';
     var qq = ui.q.trim();
     var supNames = sup.filter(function (x) { return !qq || String(x.name).indexOf(qq) >= 0; });
+    h += '<div class="toolbar" style="gap:6px;flex-wrap:wrap;margin-bottom:6px">' +
+      '<button class="chip ' + (ui.stmtUnit ? 'on' : '') + '" data-unit="1">' + (ui.stmtUnit ? 'إخفاء سعر الكيلو' : 'إظهار سعر الكيلو') + '</button></div>';
     h += '<div class="toolbar"><div class="search">' + IC.search +
       '<input id="q" placeholder="دوّر باسم المورد" value="' + esc(ui.q) + '"></div></div>';
     h += '<div class="sec"><div class="sec-h"><h2>الموردين</h2><span class="count">' + supNames.length + '</span></div>' +
@@ -1963,7 +1965,7 @@ nav.tabs a svg{width:21px;height:21px}
         var st3 = B.c(rem3) <= 0 ? ['مدفوع', 'green'] : (B.c(r.paid) > 0 ? ['جزئي', ''] : ['لسه', 'red']);
         h += '<button class="row compact" data-edit="raw" data-id="' + r.id + '" style="display:block;padding:11px 12px">' +
           '<div style="display:flex;align-items:center;gap:8px">' +
-          '<div class="grow"><div class="name">' + d2s(r.date) + ' · ' + fmtNum(r.weight) + ' كجم × ' + fmtNum(r.pricePerKg, 2) + '</div>' +
+          '<div class="grow"><div class="name">' + d2s(r.date) + ' · ' + fmtNum(r.weight) + ' كجم' + (ui.stmtUnit ? ' × ' + fmtNum(r.pricePerKg, 2) : '') + '</div>' +
           '<div class="meta">إجمالي ' + fmt(tot3) + ' · مدفوع ' + fmt(r.paid) + ' · متبقي ' + fmt(rem3) +
           (Number(r.freight) ? ' · نولون ' + fmt(r.freight) : '') + (r.notes ? ' · ' + esc(r.notes) : '') + '</div></div>' +
           '<div class="amt ' + st3[1] + ' num">' + st3[0] + '</div></div></button>';
@@ -1986,7 +1988,7 @@ nav.tabs a svg{width:21px;height:21px}
     if (!all.length) h += '<div class="empty">مفيش مشتريات خامة</div>';
     all.slice(0, ui.show).forEach(function (r) {
       var rem2 = B.rawRemaining(r);
-      var meta = [d2s(r.date), fmtNum(r.weight) + ' كجم', fmtNum(r.pricePerKg, 2) + ' /كجم'].filter(Boolean).join(' · ');
+      var meta = [d2s(r.date), fmtNum(r.weight) + ' كجم'].concat(ui.stmtUnit ? [fmtNum(r.pricePerKg, 2) + ' /كجم'] : []).filter(Boolean).join(' · ');
       h += '<button class="row" data-edit="raw" data-id="' + r.id + '">' +
         '<div class="grow"><div class="name">' + esc(r.supplier || '—') + '</div>' +
         '<div class="meta">' + meta + '</div>' +
@@ -9741,8 +9743,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='244';
-window.BARANIK_VER=12;;
+window.BARANIK_BUILD='245';
+window.BARANIK_VER=13;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
