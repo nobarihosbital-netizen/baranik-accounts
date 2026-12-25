@@ -6050,7 +6050,8 @@ nav.tabs a svg{width:21px;height:21px}
     var total = B.saleTotal(v);
     var rem = B.saleRemaining(v);
     if (isExtSrc(v) && String(v.extCost === undefined || v.extCost === null ? '' : v.extCost).trim() !== '') {
-      var fr = saleFreight(v);
+      var fv = String(v.freight === undefined || v.freight === null ? '' : v.freight).trim();
+      var fr = fv === '' ? saleFreight(v) : B.num(v.freight);
       var cost = B.r2(B.num(v.count) * B.num(v.extCost));
       var pr = B.r2(total - cost - fr);
       return { label: 'البيع ' + fmt(total, true) + ' − تكلفة المورد (' + fmtNum(v.count) + ' × ' + fmt(B.num(v.extCost), true) + ' = ' + fmt(cost, true) + ')' + (fr ? ' − النولون ' + fmt(fr, true) : '') + ' = ربح الخارجي ' + fmt(pr), value: fmt(rem) };
@@ -9714,8 +9715,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='240';
-window.BARANIK_VER=8;;
+window.BARANIK_BUILD='241';
+window.BARANIK_VER=9;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
