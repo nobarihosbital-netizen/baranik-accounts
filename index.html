@@ -2567,10 +2567,13 @@ nav.tabs a svg{width:21px;height:21px}
     ];
     d.summary.forEach(function (x) { aoa.push([x[0], typeof x[1] === 'number' ? B.num(x[1]) : x[1]]); });
     aoa.push([]);
-    aoa.push(['التاريخ', 'النوع', 'البيان', 'العدد', 'سعر الواحدة', 'الإجمالي', 'مدين', 'دائن', 'الرصيد بعد الحركة']);
+    var showUnitX = !!ui.stmtUnit;
+    aoa.push(['التاريخ', 'النوع', 'البيان', 'العدد'].concat(showUnitX ? ['سعر الواحدة'] : [])
+      .concat(['الإجمالي', 'مدين', 'دائن', 'الرصيد بعد الحركة']));
     var firstRow = aoa.length + 1;
     d.rows.forEach(function (r) {
-      aoa.push([r.date, r.src || r.type, r.kindName || r.type, B.num(r.qty), B.num(r.unit), B.num(r.total) || null, B.num(r.debit) || null, B.num(r.credit) || null, null]);
+      aoa.push([r.date, r.src || r.type, r.kindName || r.type, B.num(r.qty)].concat(showUnitX ? [B.num(r.unit)] : [])
+        .concat([B.num(r.total) || null, B.num(r.debit) || null, B.num(r.credit) || null, null]));
     });
     var lastRow = aoa.length;
     var sumQty = 0, sumTot = 0;
@@ -2624,12 +2627,14 @@ nav.tabs a svg{width:21px;height:21px}
     }
     if (d.kind === 'customer') {
       var shc = stmtSheetRows(d);
-      var cwC = ['اليوم', 'العميل', 'البرنيكة', 'العدد', 'السعر', 'التحصيل', 'التكلفة', 'المتبقي', 'الرصيد', 'الحالة'];
+      var showUnitP = !!ui.stmtUnit;
+      var cwC = ['اليوم', 'العميل', 'البرنيكة', 'العدد'].concat(showUnitP ? ['السعر'] : [])
+        .concat(['التحصيل', 'التكلفة', 'المتبقي', 'الرصيد', 'الحالة']);
       var boC = balanceOrder(shc.rows, B.c(d.opening), function (r) { return r.rem === '' ? 0 : r.rem; });
       var rowsC = boC.chron.slice().reverse().map(function (r, ri) {
         var stC = B.c(r.rem) <= 0 ? 'مدفوع' : (B.c(r.paid) > 0 ? 'جزئي' : 'لسه');
-        return [d2s(r.date), esc(r.customer || ''), esc(rollTxt(r.roll)), fmtNum(r.qty), fmtNum(r.unit, 2),
-          fmt(r.paid, true), fmt(r.total === '' ? 0 : r.total, true), fmt(r.rem === '' ? 0 : r.rem, true), fmt(boC.bal.get(r)), stC];
+        return [d2s(r.date), esc(r.customer || ''), esc(rollTxt(r.roll)), fmtNum(r.qty)].concat(showUnitP ? [fmtNum(r.unit, 2)] : [])
+          .concat([fmt(r.paid, true), fmt(r.total === '' ? 0 : r.total, true), fmt(r.rem === '' ? 0 : r.rem, true), fmt(boC.bal.get(r)), stC]);
       });
       var totsC = [
         ['رصيد ما قبل الفترة', fmt(d.opening)],
@@ -2646,12 +2651,13 @@ nav.tabs a svg{width:21px;height:21px}
       h += '<table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:8.5px">' +
         '<colgroup>' + cw.map(function (w) { return '<col style="width:' + w + '">'; }).join('') + '</colgroup>' +
         '<thead><tr style="background:#e6f4f2">' +
-        ['اليوم', 'النوع', 'العميل', 'مورد', 'البرنيكة', 'العدد', 'سعر الوحدة', 'التكلفة', 'ما تم تحصيله', 'المتبقي']
+        ['اليوم', 'النوع', 'العميل', 'مورد', 'البرنيكة', 'العدد'].concat(ui.stmtUnit ? ['سعر الوحدة'] : [])
+          .concat(['التكلفة', 'ما تم تحصيله', 'المتبقي'])
           .map(function (t) { return '<th style="' + cell + '">' + t + '</th>'; }).join('') +
         '</tr></thead><tbody>';
       if (stmtHasPeriod()) {
         h += '<tr style="background:#F6EFD8;font-weight:700"><td style="' + cell + '">' + (d.from ? d2s(d.from) : '') + '</td>' +
-          '<td style="' + cell + '" colspan="8">رصيد ما قبل الفترة</td>' +
+          '<td style="' + cell + '" colspan="' + (ui.stmtUnit ? 8 : 7) + '">رصيد ما قبل الفترة</td>' +
           '<td style="' + cell + '">' + fmt(d.opening) + '</td></tr>';
       }
       sh.rows.forEach(function (r) {
@@ -2661,7 +2667,7 @@ nav.tabs a svg{width:21px;height:21px}
           '<td style="' + cell + '">' + esc(r.supplier) + '</td>' +
           '<td style="' + cell + '">' + esc(r.roll) + '</td>' +
           '<td style="' + cell + '">' + fmtNum(r.qty) + '</td>' +
-          '<td style="' + cell + '">' + fmtNum(r.unit, 2) + '</td>' +
+          (ui.stmtUnit ? '<td style="' + cell + '">' + fmtNum(r.unit, 2) + '</td>' : '') +
           '<td style="' + cell + '">' + (r.total !== '' ? fmt(r.total, true) : '') + '</td>' +
           '<td style="' + cell + '">' + (B.c(r.paid) ? fmt(r.paid, true) : '') + '</td>' +
           '<td style="' + cell + '">' + (r.rem !== '' ? fmt(r.rem, true) : '') + (r.note ? '<div style="font-size:8.5px;color:#777">' + esc(r.note) + '</div>' : '') + '</td></tr>';
@@ -2936,7 +2942,8 @@ nav.tabs a svg{width:21px;height:21px}
       '<div class="field" style="margin:0"><label>إلى</label><input type="date" id="stmtTo" value="' + (ui.stmtTo || '') + '"></div></div>' +
       '<div class="toolbar" style="gap:6px;flex-wrap:wrap;margin-top:10px">' +
       '<button class="chip ' + (ui.stmtGroup !== false ? 'on' : '') + '" data-group="1">صف لكل يوم</button>' +
-      '<button class="chip ' + (ui.stmtGroup === false ? 'on' : '') + '" data-group="0">تفصيل كل حركة</button></div>' +
+      '<button class="chip ' + (ui.stmtGroup === false ? 'on' : '') + '" data-group="0">تفصيل كل حركة</button>' +
+      '<button class="chip ' + (ui.stmtUnit ? 'on' : '') + '" data-unit="1">' + (ui.stmtUnit ? 'إخفاء سعر الكيلو / الوحدة' : 'إظهار سعر الكيلو / الوحدة') + '</button></div>' +
       '<div class="note" style="margin-top:8px">' + (ui.stmtFrom || ui.stmtTo
         ? ('الفترة: ' + (ui.stmtFrom ? d2s(ui.stmtFrom) : 'البداية') + ' → ' + (ui.stmtTo ? d2s(ui.stmtTo) : 'النهاردة'))
         : 'الكشف كامل من أول الحساب.') + '</div></div>';
@@ -3274,10 +3281,10 @@ nav.tabs a svg{width:21px;height:21px}
         (r.src ? ' · <span style="font-size:12px;font-weight:700;color:' + (r.src === 'خارجي' ? 'var(--gold)' : 'var(--teal)') + '">' + esc(r.src) + '</span>' : '') +
         (r.supplier ? ' · ' + esc(r.supplier) : '') + '</div>' +
         '<div class="meta">' + [
-          'العدد: ' + fmtNum(r.qty),
-          'سعر الواحدة: ' + fmtNum(r.unit, 2),
+          'العدد: ' + fmtNum(r.qty)
+        ].concat(ui.stmtUnit ? ['سعر الواحدة: ' + fmtNum(r.unit, 2)] : []).concat([
           (B.c(r.total) ? 'الإجمالي: ' + fmt(r.total, true) : '')
-        ].filter(Boolean).join(' · ') + (r.desc ? ' · ' + esc(r.desc) : '') + '</div>' +
+        ]).filter(Boolean).join(' · ') + (r.desc ? ' · ' + esc(r.desc) : '') + '</div>' +
         '<div class="meta">' + (r.pay ? 'فلوس واصلة من العميل' : 'مدفوع ' + fmt(r.paid)) + (r.wo ? ' · فصال ' + fmt(r.wo) : '') + '</div></div>' +
         '<div class="amt ' + (r.pay ? 'green' : r.big > 0 ? 'red' : 'green') + ' num">' + fmt(r.big) + '<small>' + r.lbl + '</small></div></div>';
     });
@@ -3614,18 +3621,18 @@ nav.tabs a svg{width:21px;height:21px}
     var inRangeRows = allRows.filter(function (r) { return inRange(r.date); });
     var bo = custSel ? balanceOrder(inRangeRows, opening, function (r) { return B.saleRemaining(r); }) : null;
     var rows0 = bo ? bo.chron.slice().reverse() : inRangeRows.slice().sort(byDateDesc);
-    // كشف العميل: عمود النولون مش بيظهر (النولون على العربية، مالوش دعوة بالعميل)
-    var showFreight = !custSel;
-    var cols = ['اليوم', 'العميل', 'البرنيكة', 'العدد', 'السعر', 'التحصيل']
-      .concat(showFreight ? ['نولون'] : [])
-      .concat(['التكلفة', 'المتبقي'])
+    // عمود النولون اتشال من كشف العملاء — النولون بيظهر في كشف العربية بس. وسعر الوحدة اختياري
+    var showUnitS = !!ui.stmtUnit;
+    var cols = ['اليوم', 'العميل', 'البرنيكة', 'العدد'].concat(showUnitS ? ['السعر'] : [])
+      .concat(['التحصيل', 'التكلفة', 'المتبقي'])
       .concat(custSel ? ['الرصيد'] : [])
       .concat(['الحالة']);
     var rows = rows0.map(function (r, ri) {
       var rem = B.saleRemaining(r);
       var st = B.c(rem) <= 0 ? 'مدفوع' : (B.c(r.paid) > 0 ? 'جزئي' : 'لسه');
-      return [d2s(r.date), esc(r.customer || ''), esc(rollTxt(r.roll)), fmtNum(r.count), fmtNum(r.unitPrice, 2),
-        fmt(r.paid)].concat(showFreight ? [fmt(r.freight)] : []).concat([fmt(B.saleTotal(r)), fmt(rem)])
+      return [d2s(r.date), esc(r.customer || ''), esc(rollTxt(r.roll)), fmtNum(r.count)]
+        .concat(showUnitS ? [fmtNum(r.unitPrice, 2)] : [])
+        .concat([fmt(r.paid), fmt(B.saleTotal(r)), fmt(rem)])
         .concat(custSel ? [fmt(bo.bal.get(r))] : []).concat([st]);
     });
     var tot = 0, paid = 0, rem = 0;
@@ -3647,10 +3654,12 @@ nav.tabs a svg{width:21px;height:21px}
     allRaw.forEach(function (r) { if (String(r.date || '').slice(0, 10) < ui.rFrom) openingR += B.c(B.rawRemaining(r)); });
     var rows0 = allRaw.filter(function (r) { return inRange(r.date); });
     rows0 = rows0.slice().sort(byDateDesc);
-    var cols = ['التاريخ', 'المورد', 'الكمية', 'سعر الكيلو', 'الإجمالي', 'المدفوع', 'المتبقي', 'النولون', 'ملاحظات'];
+    var showUnit = !!ui.stmtUnit;
+    var cols = ['التاريخ', 'المورد', 'الكمية'].concat(showUnit ? ['سعر الكيلو'] : [])
+      .concat(['الإجمالي', 'المدفوع', 'المتبقي', 'ملاحظات']);
     var rows = rows0.map(function (r) {
-      return [d2s(r.date), esc(r.supplier || ''), fmtNum(r.weight), fmtNum(r.pricePerKg, 2),
-        fmt(B.rawTotal(r)), fmt(r.paid), fmt(B.rawRemaining(r)), fmt(r.freight), esc(r.notes || '')];
+      return [d2s(r.date), esc(r.supplier || ''), fmtNum(r.weight)].concat(showUnit ? [fmtNum(r.pricePerKg, 2)] : [])
+        .concat([fmt(B.rawTotal(r)), fmt(r.paid), fmt(B.rawRemaining(r)), esc(r.notes || '')]);
     });
     var rem = 0;
     rows0.forEach(function (r) { rem += B.c(B.rawRemaining(r)); });
@@ -6540,7 +6549,7 @@ nav.tabs a svg{width:21px;height:21px}
     if (e.target && e.target.id === 'dayDate') { ui.todayDate = e.target.value; render(); return; }
   });
   document.addEventListener('click', function (e) {
-    var el = e.target.closest ? e.target.closest('[data-href],[data-edit],[data-pick],[data-restore],[data-delnote],#add,#addExp,#addFixedItem,#clearSel,#costPdf,#costXlsx,#dashBackup,#dashRestore,#dashSheetPdf,#dashSheetXlsx,#salesSheetPdf,#salesSheetXlsx,#rawSheetPdf,#rawSheetXlsx,#more,#backStmt,#backStmtFix,#fixQty,#addNote,#editMeta,#wipe,#expXlsx,#hdrXlsx,#expJson,#impXlsx,#impJson,#lockMonth,#unlockMonth,#dlMonth,#dlMonthSaved,#dlMonthPdf,#addWorker,#editWorker,#addAdv,#addExtra,#addDisc,#addRaise,#backLabor,#editCarried,#editFixedCap,#ymEdit,#dlYear,#dlYearPdf,#dlWages,#dlWagesPdf,#dlWorker,#dlWorkerPdf,#dlWorkerSheet,#dlWorkerSheetPdf,#dlAllSheetsPdf,#dlToday,#dlTodayPdf,#rcPdfAll,#rcPdfMonth,#rcAdd,#rcBack,#rcOpenCat,[data-rcopen],#bkCopy,#bkDownload,#bkRestore,#bkPickFile,#stmtPdf,#stmtXlsx,#truckAllPdf,#truckAllXlsx,#expStmtPdf,#expStmtXlsx,[data-preset],[data-group],[data-dayact],#addOt,#addWNote,#addTruckPay,#addTruckAdd,#addExtPay,[data-rcup],[data-rcdown],[data-rcrot],[data-rcdel],[data-day],[data-worker],[data-editworker],[data-salmode],[data-linklabor],[data-deladv],[data-advedit],[data-src],[data-wk],[data-sup2],[data-cust],[data-ptab],[data-editxpay],[data-opt],[data-logo],[data-kind],[data-sup],[data-tap],[data-adv],[data-delwnote],[data-editnote],[data-editwnote],[data-wage],#wagePdf,#wageXlsx,#wageMonth') : null;
+    var el = e.target.closest ? e.target.closest('[data-href],[data-edit],[data-pick],[data-restore],[data-delnote],#add,#addExp,#addFixedItem,#clearSel,#costPdf,#costXlsx,#dashBackup,#dashRestore,#dashSheetPdf,#dashSheetXlsx,#salesSheetPdf,#salesSheetXlsx,#rawSheetPdf,#rawSheetXlsx,#more,#backStmt,#backStmtFix,#fixQty,#addNote,#editMeta,#wipe,#expXlsx,#hdrXlsx,#expJson,#impXlsx,#impJson,#lockMonth,#unlockMonth,#dlMonth,#dlMonthSaved,#dlMonthPdf,#addWorker,#editWorker,#addAdv,#addExtra,#addDisc,#addRaise,#backLabor,#editCarried,#editFixedCap,#ymEdit,#dlYear,#dlYearPdf,#dlWages,#dlWagesPdf,#dlWorker,#dlWorkerPdf,#dlWorkerSheet,#dlWorkerSheetPdf,#dlAllSheetsPdf,#dlToday,#dlTodayPdf,#rcPdfAll,#rcPdfMonth,#rcAdd,#rcBack,#rcOpenCat,[data-rcopen],#bkCopy,#bkDownload,#bkRestore,#bkPickFile,#stmtPdf,#stmtXlsx,#truckAllPdf,#truckAllXlsx,#expStmtPdf,#expStmtXlsx,[data-preset],[data-group],[data-unit],[data-dayact],#addOt,#addWNote,#addTruckPay,#addTruckAdd,#addExtPay,[data-rcup],[data-rcdown],[data-rcrot],[data-rcdel],[data-day],[data-worker],[data-editworker],[data-salmode],[data-linklabor],[data-deladv],[data-advedit],[data-src],[data-wk],[data-sup2],[data-cust],[data-ptab],[data-editxpay],[data-opt],[data-logo],[data-kind],[data-sup],[data-tap],[data-adv],[data-delwnote],[data-editnote],[data-editwnote],[data-wage],#wagePdf,#wageXlsx,#wageMonth') : null;
     if (!el) return;
     if (el.hasAttribute('data-href')) { go(el.getAttribute('data-href').replace('#/', '')); return; }
     if (el.hasAttribute('data-sup')) { ui.sup = el.getAttribute('data-sup'); ui.show = 60; render(); return; }
@@ -6953,6 +6962,7 @@ nav.tabs a svg{width:21px;height:21px}
       ui.stmtGroup = el.getAttribute('data-group') === '1';
       render(); return;
     }
+    if (el.hasAttribute('data-unit')) { ui.stmtUnit = !ui.stmtUnit; render(); return; }
     if (el.hasAttribute('data-preset')) {
       var pr = el.getAttribute('data-preset');
       var now = new Date();
@@ -9731,8 +9741,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='243';
-window.BARANIK_VER=11;;
+window.BARANIK_BUILD='244';
+window.BARANIK_VER=12;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
