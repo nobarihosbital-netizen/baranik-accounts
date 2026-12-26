@@ -1,4 +1,4 @@
-var CACHE = 'baranik-v10';
+var CACHE = 'baranik-v11'; // build 252
 var ASSETS = ['./', './index.html', './manifest.webmanifest', './xlsx.full.min.js', './exceljs.min.js', './html2canvas.min.js', './jspdf.umd.min.js', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', function (e) {
   self.skipWaiting();

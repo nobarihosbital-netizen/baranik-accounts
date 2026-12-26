@@ -1598,6 +1598,7 @@ nav.tabs a svg{width:21px;height:21px}
         (S.meta.phone ? ' — ' + esc(S.meta.phone) : '') + '</div>';
     }
     h += adminBox();
+    h += '<div style="font-size:8px;color:#9AA8A3;margin-top:2px">' + esc(verLabel()) + ' \u00b7 build ' + esc(String(window.BARANIK_BUILD || '')) + '</div>';
     return h;
   }
   function adminBox() {
@@ -9934,8 +9935,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='250';
-window.BARANIK_VER=18;;
+window.BARANIK_BUILD='252';
+window.BARANIK_VER=20;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
@@ -9950,7 +9951,7 @@ window.baranikUpdate=function(){
   var bar=document.getElementById('swBar'), btn=document.getElementById('swBtn'), waiting=null, reloaded=false;
   function showBar(w){ waiting=w; if(bar) bar.style.display='flex'; }
   function hideBar(){ if(bar) bar.style.display='none'; }
-  navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(function(reg){
+  navigator.serviceWorker.register('sw.js?v=' + (window.BARANIK_BUILD || '1'), {updateViaCache:'none'}).then(function(reg){
     reg.update().catch(function(){});
     if(reg.waiting && navigator.serviceWorker.controller) showBar(reg.waiting);
     reg.addEventListener('updatefound', function(){
