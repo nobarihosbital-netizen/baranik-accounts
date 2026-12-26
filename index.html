@@ -3683,17 +3683,18 @@ nav.tabs a svg{width:21px;height:21px}
     var bo = custSel ? balanceOrder(inRangeRows, opening, function (r) { return B.saleRemaining(r); }) : null;
     var rows0 = bo ? bo.chron.slice().reverse() : inRangeRows.slice().sort(byDateDesc);
     // عمود النولون اتشال من كشف العملاء — النولون بيظهر في كشف العربية بس. وسعر الوحدة اختياري
-    var showUnitS = !!ui.stmtUnit;
-    var cols = ['اليوم', 'العميل', 'البرنيكة', 'العدد'].concat(showUnitS ? ['السعر'] : [])
-      .concat(['التحصيل', 'التكلفة', 'المتبقي'])
+    var cols = ['اليوم', 'العميل', 'البرنيكة', 'العدد', 'سعر البرنيكة', 'التكلفة', 'التحصيل', 'المتبقي']
       .concat(custSel ? ['الرصيد'] : [])
       .concat(['الحالة']);
+    var prCalcS = 0, prNoneS = 0;
     var rows = rows0.map(function (r, ri) {
       var rem = B.saleRemaining(r);
       var st = B.c(rem) <= 0 ? 'مدفوع' : (B.c(r.paid) > 0 ? 'جزئي' : 'لسه');
-      return [d2s(r.date), esc(r.customer || ''), esc(rollTxt(r.roll)), fmtNum(r.count)]
-        .concat(showUnitS ? [fmtNum(r.unitPrice, 2)] : [])
-        .concat([fmt(r.paid), fmt(B.saleTotal(r)), fmt(rem)])
+      var prS = stmtRollPrice({ unit: r.unitPrice, qty: r.count, total: B.saleTotal(r) });
+      if (prS.src === 'calc') prCalcS++;
+      if (prS.src === 'none') prNoneS++;
+      return [d2s(r.date), esc(r.customer || ''), esc(rollTxt(r.roll)), fmtNum(r.count), prS.txt]
+        .concat([fmt(B.saleTotal(r)), fmt(r.paid), fmt(rem)])
         .concat(custSel ? [fmt(bo.bal.get(r))] : []).concat([st]);
     });
     var tot = 0, paid = 0, rem = 0;
@@ -3701,9 +3702,11 @@ nav.tabs a svg{width:21px;height:21px}
     var closing = opening + rem;
     var title = (String(ui.cust || '').trim() ? 'كشف حساب عميل: ' + String(ui.cust).trim() + ' — من ' : 'كشف حساب العملاء — من ') + ui.rFrom + ' إلى ' + ui.rTo;
     var tots = [['رصيد ما قبل الفترة', fmt(B.money(opening))], ['حركة الفترة (المتبقي)', fmt(B.money(rem))], ['الرصيد النهائي', fmt(B.money(closing))]];
+    if (prCalcS) tots.push(['* سعر البرنيكة محسوب من إجمالي الحركة ÷ العدد (مش متسجل في البيانات)', String(prCalcS)]);
+    if (prNoneS) tots.push(['— سعر البرنيكة مش متسجل ومش ينفع يتحسب', String(prNoneS)]);
     var salesFile = custSel ? stmtFileName(custSel, kind === 'pdf' ? '.pdf' : '.xlsx', B.money(closing)) : exportName('كشف العملاء', kind === 'pdf' ? '.pdf' : '.xlsx');
     var coverSales = '';
-    if (kind === 'pdf') pdfFromHtmlString(simpleSheetHtml(title, cols, rows, tots, coverSales), salesFile);
+    if (kind === 'pdf') pdfFromHtmlString(simpleSheetHtml(title, cols, rows, tots, coverSales), salesFile, { shareText: custSel ? stmtShareText({ name: custSel, balance: B.money(closing) }) : '' });
     else exportSimpleSheet(title, 'العملاء', cols, rows, [['رصيد ما قبل الفترة', B.money(opening)], ['حركة الفترة (المتبقي)', B.money(rem)], ['الرصيد النهائي', B.money(closing)]], 'كشف العملاء', salesFile);
   }
   function exportRawSheet(kind) {
@@ -9935,8 +9938,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='252';
-window.BARANIK_VER=20;;
+window.BARANIK_BUILD='253';
+window.BARANIK_VER=21;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
