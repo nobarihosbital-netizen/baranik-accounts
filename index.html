@@ -2571,6 +2571,12 @@ nav.tabs a svg{width:21px;height:21px}
     }
     return out;
   }
+  // مصدر واحد لترتيب أعمدة كشف حساب العميل (الشاشة والـPDF والإكسل بيقروا من هنا)
+  function custStmtCols(withBal) {
+    return ['اليوم', 'العميل', 'البرنيكة', 'العدد', 'سعر البرنيكة', 'التكلفة', 'التحصيل', 'المتبقي']
+      .concat(withBal ? ['الرصيد'] : [])
+      .concat(['الحالة']);
+  }
   // نص الرسالة اللي بتتبعت مع كشف الحساب على واتساب/المشاركة
   function stmtShareText(d) {
     var nm = String((d && d.name) || '').trim();
@@ -2676,7 +2682,7 @@ nav.tabs a svg{width:21px;height:21px}
     if (d.kind === 'customer') {
       var shc = stmtSheetRows(d);
       var showUnitP = !!ui.stmtUnit;
-      var cwC = ['اليوم', 'العميل', 'البرنيكة', 'العدد', 'سعر البرنيكة', 'التكلفة', 'التحصيل', 'المتبقي', 'الرصيد', 'الحالة'];
+      var cwC = custStmtCols(true);
       var prCalc = 0, prNone = 0;
       var boC = balanceOrder(shc.rows, B.c(d.opening), function (r) { return r.rem === '' ? 0 : r.rem; });
       var rowsC = boC.chron.slice().reverse().map(function (r, ri) {
@@ -3683,9 +3689,7 @@ nav.tabs a svg{width:21px;height:21px}
     var bo = custSel ? balanceOrder(inRangeRows, opening, function (r) { return B.saleRemaining(r); }) : null;
     var rows0 = bo ? bo.chron.slice().reverse() : inRangeRows.slice().sort(byDateDesc);
     // عمود النولون اتشال من كشف العملاء — النولون بيظهر في كشف العربية بس. وسعر الوحدة اختياري
-    var cols = ['اليوم', 'العميل', 'البرنيكة', 'العدد', 'سعر البرنيكة', 'التكلفة', 'التحصيل', 'المتبقي']
-      .concat(custSel ? ['الرصيد'] : [])
-      .concat(['الحالة']);
+    var cols = custStmtCols(!!custSel);
     var prCalcS = 0, prNoneS = 0;
     var rows = rows0.map(function (r, ri) {
       var rem = B.saleRemaining(r);
@@ -9938,8 +9942,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='253';
-window.BARANIK_VER=21;;
+window.BARANIK_BUILD='254';
+window.BARANIK_VER=22;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
