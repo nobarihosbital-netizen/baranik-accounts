@@ -2512,6 +2512,22 @@ nav.tabs a svg{width:21px;height:21px}
     if (other.length) out.push(other.join(' + '));
     return out.join(' + ');
   }
+  // سعر البرنيكة في كشف العميل: المسجل في الحركة، وإلا إجمالي الحركة ÷ العدد لو منطقي، وإلا فاضي بعلامة
+  function stmtRollPrice(r) {
+    var u = B.num(r && r.unit);
+    if (u > 0) return { v: u, txt: fmtNum(u, 2), src: 'data' };
+    var q = B.num(r && r.qty);
+    var t = (r && r.total !== '' && r.total !== null && r.total !== undefined) ? B.num(r.total) : 0;
+    if (q > 0 && t > 0) {
+      var d = t / q;
+      if (isFinite(d) && d > 0 && d < 1000000) {
+        var rv = Math.round(d * 100) / 100;
+        return { v: rv, txt: fmtNum(rv, 2) + '*', src: 'calc' };
+      }
+    }
+    if (t > 0) return { v: null, txt: '—', src: 'none' };
+    return { v: null, txt: '', src: 'empty' };
+  }
   // صفوف كشف الحساب بنفس أعمدة شيت محمد: اليوم | العميل | مورد | البرانيك | العدد | سعر الوحدة | التكلفة | ما تم تحصيله | المتبقي
   function stmtSheetRows(d) {
     var isCust = d.kind === 'customer';
@@ -2553,6 +2569,18 @@ nav.tabs a svg{width:21px;height:21px}
       out.rows.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
     }
     return out;
+  }
+  // نص الرسالة اللي بتتبعت مع كشف الحساب على واتساب/المشاركة
+  function stmtShareText(d) {
+    var nm = String((d && d.name) || '').trim();
+    var bal = fmt(B.num(d && d.balance));
+    var lines = [];
+    lines.push('كشف حساب عميل' + (nm ? ': ' + nm : ''));
+    lines.push('شكرًا لكم على حسن تعاونكم معنا.');
+    lines.push('قيمة كشف الحساب: ' + bal + ' جنيه.');
+    lines.push('برجاء المراجعة، وأي استفسار تحت أمركم.');
+    if (S.meta && S.meta.factory) lines.push(String(S.meta.factory).trim());
+    return lines.join('\n');
   }
   function stmtFileName(name, ext, bal) {
     var nm = String(name || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
@@ -2647,19 +2675,24 @@ nav.tabs a svg{width:21px;height:21px}
     if (d.kind === 'customer') {
       var shc = stmtSheetRows(d);
       var showUnitP = !!ui.stmtUnit;
-      var cwC = ['اليوم', 'العميل', 'البرنيكة', 'العدد'].concat(showUnitP ? ['السعر'] : [])
-        .concat(['التحصيل', 'التكلفة', 'المتبقي', 'الرصيد', 'الحالة']);
+      var cwC = ['اليوم', 'العميل', 'البرنيكة', 'العدد', 'سعر البرنيكة', 'التكلفة', 'التحصيل', 'المتبقي', 'الرصيد', 'الحالة'];
+      var prCalc = 0, prNone = 0;
       var boC = balanceOrder(shc.rows, B.c(d.opening), function (r) { return r.rem === '' ? 0 : r.rem; });
       var rowsC = boC.chron.slice().reverse().map(function (r, ri) {
         var stC = B.c(r.rem) <= 0 ? 'مدفوع' : (B.c(r.paid) > 0 ? 'جزئي' : 'لسه');
-        return [d2s(r.date), esc(r.customer || ''), esc(rollTxt(r.roll)), fmtNum(r.qty)].concat(showUnitP ? [fmtNum(r.unit, 2)] : [])
-          .concat([fmt(r.paid, true), fmt(r.total === '' ? 0 : r.total, true), fmt(r.rem === '' ? 0 : r.rem, true), fmt(boC.bal.get(r)), stC]);
+        var pr = stmtRollPrice(r);
+        if (pr.src === 'calc') prCalc++;
+        if (pr.src === 'none') prNone++;
+        return [d2s(r.date), esc(r.customer || ''), esc(rollTxt(r.roll)), fmtNum(r.qty), pr.txt,
+          fmt(r.total === '' ? 0 : r.total, true), fmt(r.paid, true), fmt(r.rem === '' ? 0 : r.rem, true), fmt(boC.bal.get(r)), stC];
       });
       var totsC = [
         ['رصيد ما قبل الفترة', fmt(d.opening)],
         ['حركة الفترة (المتبقي)', fmt(B.money(B.c(d.balance) - B.c(d.opening)))],
         ['الرصيد النهائي', fmt(d.balance)]
       ];
+      if (prCalc) totsC.push(['* سعر البرنيكة محسوب من إجمالي الحركة ÷ العدد (مش متسجل في البيانات)', String(prCalc)]);
+      if (prNone) totsC.push(['— سعر البرنيكة مش متسجل ومش ينفع يتحسب', String(prNone)]);
       var ttl = 'كشف حساب عميل: ' + String(d.name || '') +
         (stmtHasPeriod() ? ' — من ' + (d.from ? d2s(d.from) : 'البداية') + ' إلى ' + (d.to ? d2s(d.to) : 'النهاردة') : '');
       return simpleSheetHtml(ttl, cwC, rowsC, totsC);
@@ -2750,7 +2783,8 @@ nav.tabs a svg{width:21px;height:21px}
   }
   function exportStmtPdf() {
     var d = stmtData();
-    pdfFromHtmlString(stmtHtml(), d.kind === 'customer' ? stmtFileName(d.name, '.pdf', d.balance) : exportName('كشف حساب ' + d.name + stmtPeriodSuffix(), '.pdf'));
+    pdfFromHtmlString(stmtHtml(), d.kind === 'customer' ? stmtFileName(d.name, '.pdf', d.balance) : exportName('كشف حساب ' + d.name + stmtPeriodSuffix(), '.pdf'),
+      { shareText: d.kind === 'customer' ? stmtShareText(d) : '' });
   }
   /* ---- كشف نولون لكل العملاء (كشف حساب كامل) ---- */
   function truckAllRows() {
@@ -3308,7 +3342,7 @@ nav.tabs a svg{width:21px;height:21px}
         (r.supplier ? ' · ' + esc(r.supplier) : '') + '</div>' +
         '<div class="meta">' + [
           'العدد: ' + fmtNum(r.qty)
-        ].concat(ui.stmtUnit ? ['سعر الواحدة: ' + fmtNum(r.unit, 2)] : []).concat([
+        ].concat(ui.stmtKind === 'customer' ? ['سعر البرنيكة: ' + stmtRollPrice(r).txt] : (ui.stmtUnit ? ['سعر الواحدة: ' + fmtNum(r.unit, 2)] : [])).concat([
           (B.c(r.total) ? 'الإجمالي: ' + fmt(r.total, true) : '')
         ]).filter(Boolean).join(' · ') + (r.desc ? ' · ' + esc(r.desc) : '') + '</div>' +
         '<div class="meta">' + (ui.stmtKind === 'supplier' && r.bal !== undefined ? 'الرصيد: ' + fmt(r.bal) + ' · ' : '') + (r.pay ? 'فلوس واصلة من العميل' : 'مدفوع ' + fmt(r.paid)) + (r.wo ? ' · فصال ' + fmt(r.wo) : '') + '</div></div>' +
@@ -8248,7 +8282,7 @@ nav.tabs a svg{width:21px;height:21px}
         var sc = (ph - 24) / imgH;
         var w2 = imgW * sc, h2 = imgH * sc;
         pdf.addImage(img, 'JPEG', 12 + (imgW - w2) / 2, 12, w2, h2);
-        savePdf(pdf, filename);
+        savePdf(pdf, filename, opts.shareText);
         document.body.removeChild(holder);
         return;
       }
@@ -8261,7 +8295,7 @@ nav.tabs a svg{width:21px;height:21px}
         pdf.addImage(img, 'JPEG', 12, y, imgW, imgH);
         remaining -= (ph - 24);
       }
-      savePdf(pdf, filename);
+      savePdf(pdf, filename, opts.shareText);
       document.body.removeChild(holder);
     }).catch(function (e) {
       document.body.removeChild(holder);
@@ -9251,7 +9285,8 @@ nav.tabs a svg{width:21px;height:21px}
     } catch (e) { return false; }
     return true;
   }
-  function previewBlob(blob, filename, label) {
+  function previewBlob(blob, filename, label, shareText) {
+    try { window.__BARANIK_SHARE_TEXT = shareText || ''; } catch (e) { }
     var url = '';
     try { url = URL.createObjectURL(blob); } catch (e) { url = ''; }
     if (!url) { alert('مش قادر أجهّز الملف'); return; }
@@ -9289,7 +9324,9 @@ nav.tabs a svg{width:21px;height:21px}
     if (rp) rp.onclick = function () { saveWithHandle(blob, filename); };
     var sh = document.getElementById('pvShare');
     if (sh) sh.onclick = function () {
-      navigator.share({ files: [file] }).catch(function () { });
+      var so = { files: [file] };
+      if (shareText) so.text = shareText;
+      navigator.share(so).catch(function () { });
     };
   }
   function saveFile(blob, filename, label) {
@@ -9418,10 +9455,10 @@ nav.tabs a svg{width:21px;height:21px}
       alert('مش قادر أجهّز ملف الإكسل: ' + e.message);
     }
   }
-  function savePdf(pdf, filename) {
+  function savePdf(pdf, filename, shareText) {
     try {
       var blob = pdf.output('blob');
-      previewBlob(blob, filename, 'معاينة ' + filename);
+      previewBlob(blob, filename, 'معاينة ' + filename, shareText);
     } catch (e) {
       alert('مش قادر أجهّز ملف PDF: ' + e.message);
     }
@@ -9897,8 +9934,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='249';
-window.BARANIK_VER=17;;
+window.BARANIK_BUILD='250';
+window.BARANIK_VER=18;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
