@@ -1673,7 +1673,7 @@ nav.tabs a svg{width:21px;height:21px}
     var t = B.totals(S);
     var cust = B.customerBalances(S.sales);
     var sup = B.supplierBalances(S.raw);
-    var ext = B.externalBalances(S.ext, S.extPay);
+    var ext = B.externalBalances(extRowsAll(), S.extPay);
     var h = brandBlock();
     h += '<div class="grid2">';
     h += statCard('teal', 'أرصدة العملاء', fmt(t.customers), 'ج.م');
@@ -2031,7 +2031,7 @@ nav.tabs a svg{width:21px;height:21px}
     var t = B.extTotals(S.ext);
     var buy = extBuySide(), sell = extSaleSide();
     var margin = B.money(B.c(sell.total) - B.c(buy.buy));
-    var parties = B.externalBalances(S.ext, S.extPay);
+    var parties = B.externalBalances(extRowsAll(), S.extPay);
     var custs = B.extCustomerBalances(S.ext);
     var freightT = 0, doneBuy = 0, doneSell = 0, doneFreight = 0, doneNet = 0, doneN = 0, openBuy = 0, openN = 0;
     (S.ext || []).forEach(function (r) {
@@ -2342,17 +2342,21 @@ nav.tabs a svg{width:21px;height:21px}
       out.summary = [['النولون', tt.freight], ['السلف', tt.advance], ['المتبقي', tt.remaining], ['عدد الحركات', tt.count]];
     } else if (kind === 'external' || kind === 'extcustomer') {
       var isCust = kind === 'extcustomer';
-      out.opening = stmtOpening(S.ext.filter(function (r) { return String((isCust ? r.customer : r.person) || '').trim() === name; }), kind);
-      var rowsX = S.ext.filter(function (r) { return String((isCust ? r.customer : r.person) || '').trim() === name && stmtInPeriod(r.date); })
+      var extSrc = isCust ? (S.ext || []) : extRowsAll();
+      out.opening = stmtOpening(extSrc.filter(function (r) { return String((isCust ? r.customer : r.person) || '').trim() === name; }), kind);
+      var rowsX = extSrc.filter(function (r) { return String((isCust ? r.customer : r.person) || '').trim() === name && stmtInPeriod(r.date); })
         .slice().sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
       rowsX.forEach(function (r) {
         // كشف عميل الخارجي: مفيش اسم مصنع مورّد ولا حسابه — البيان بس
         var desc = (r.roll ? 'برنيكة ' + r.roll + ' · ' : '') + (isCust ? '' : (r.customer || '')) + (r.desc ? ' · ' + r.desc : '');
+        if (!isCust && r._fromSale) desc += ' · من حركة مبيعات خارجي';
+        if (!isCust && r._noCost) desc += ' · سعر البرنيكة من المورد مش متسجل';
         if (isCust) {
-          push(r.date, desc, 'بيع', B.extSell(r), 0);
+          push(r.date, desc, 'بيع', B.extSell(r), 0, { qty: B.num(r.count), unit: B.num(r.sellPrice), total: B.extSell(r), kindName: 'بيع' });
           if (B.c(r.paidFromCustomer)) push(r.date, 'دفعة من العميل', 'دفعة', 0, r.paidFromCustomer);
         } else {
-          push(r.date, desc, 'شراء', B.extTotal(r), 0);
+          var uX = B.num(r.buyPrice) || (B.num(r.count) ? Math.round((B.c(B.extTotal(r)) / B.num(r.count)) * 100) / 100 : 0);
+          push(r.date, desc, 'شراء', B.extTotal(r), 0, { qty: B.num(r.count), unit: uX, total: B.extTotal(r), kindName: 'شراء' });
           if (B.c(B.extPaidParty(r))) push(r.date, 'مدفوع للجهة', 'دفعة', 0, B.extPaidParty(r));
         }
       });
@@ -2365,9 +2369,12 @@ nav.tabs a svg{width:21px;height:21px}
       var paysX = isCust ? [] : extPayList(name, true);
       var paysSum = 0;
       paysX.forEach(function (p) { paysSum += B.c(p.amount); });
+      var buyX = 0, paidX = 0, noCostX = 0;
+      rowsX.forEach(function (r) { buyX += B.c(B.extTotal(r)); paidX += B.c(B.extPaidParty(r)); if (r._noCost) noCostX++; });
       out.summary = isCust
         ? [['إجمالي البيع', tx.sell], ['المدفوع من العميل', tx.paidCustomer], ['المتبقي', tx.remainingCustomer], ['عدد الصفقات', tx.count]]
-        : [['إجمالي الشراء', tx.buy], ['مدفوع على الحركات', tx.paidParty], ['دفعات للمورد', B.money(paysSum)], ['إجمالي المدفوع', B.money(B.c(tx.paidParty) + paysSum)], ['المستحق للجهة', B.money(B.c(tx.remainingParty) - paysSum)], ['عدد الصفقات', tx.count]];
+        : [['إجمالي الشراء', B.money(buyX)], ['مدفوع على الحركات', B.money(paidX)], ['دفعات للمورد', B.money(paysSum)], ['إجمالي المدفوع', B.money(paidX + paysSum)], ['المستحق للجهة', B.money(buyX - paidX - paysSum)], ['عدد الصفقات', rowsX.length]];
+      if (!isCust && noCostX) out.summary.push(['حركات من غير سعر من المورد', noCostX]);
     } else if (kind === 'supplier') {
       out.opening = stmtOpening(S.raw.filter(function (r) { return String(r.supplier || '').trim() === name; }), 'supplier');
       S.raw.filter(function (r) { return String(r.supplier || '').trim() === name && stmtInPeriod(r.date); }).slice()
@@ -6200,6 +6207,7 @@ nav.tabs a svg{width:21px;height:21px}
       { k: 'supplier', label: 'مورد (مصدر الشغل)', type: 'select', value: row.supplier || 'مصنع', options: supplierOptions(row.supplier), hint: 'مصنع أو خارجي' },
       { k: 'extFrom', label: 'جاي من مين (المورد الخارجي)', type: 'text', value: row.extFrom || '', list: extPeopleNames(), placeholder: 'اسم المورد الخارجي', showIf: function (v) { return String(v.supplier || '').trim() === 'خارجي'; } },
       { k: 'extCost', label: 'سعر البرنيكة من المورد', type: 'number', value: row.extCost === undefined || row.extCost === null ? '' : row.extCost, hint: 'سعر البرنيكة الواحدة من المورد — إجمالي التكلفة = العدد × السعر، وربح الخارجي = إجمالي البيع − التكلفة − النولون', showIf: function (v) { return String(v.supplier || '').trim() === 'خارجي'; } },
+      { k: 'paidToParty', label: 'المدفوع للمورد الخارجي', type: 'number', value: row.paidToParty === undefined || row.paidToParty === null ? '' : row.paidToParty, hint: 'اللي دفعته للجهة اللي جبت منها الشغل — بيتخصم من رصيدها وبيظهر في كشف حسابها', showIf: function (v) { return String(v.supplier || '').trim() === 'خارجي'; } },
       { k: 'desc', label: 'بيان', type: 'text', value: row.desc || '', placeholder: 'تفاصيل لو فيه' },
       { k: 'roll', label: 'البرانيك', type: 'number', value: row.roll || '', list: rollOptions(), placeholder: '16 / 18 / 22 / 27' },
       { k: 'count', label: 'العدد', type: 'number', value: row.count === undefined ? '' : row.count },
@@ -6243,6 +6251,34 @@ nav.tabs a svg{width:21px;height:21px}
     var n = String((r && r.extFrom) || '').trim();
     return n || 'غير محدد';
   }
+  // حركات «خارجي» اللي اتاخدت من جهة معيّنة (بتتسجل من تاب العملاء بـ«جاي من مين»)
+  // بتتحوّل لصفوف في حساب الجهة زي صفوف تاب الخارجي بالظبط
+  function extSaleRows() {
+    var out = [];
+    // منع التكرار: لو نفس النقلة مسجلة كمان في تاب الخارجي (نفس الجهة + التاريخ + العدد) مش بنضيفها تاني
+    var seen = {};
+    (S.ext || []).forEach(function (x) {
+      var k = String(x.person || '').trim() + '|' + String(x.date || '').slice(0, 10) + '|' + B.num(x.count);
+      seen[k] = 1;
+    });
+    (S.sales || []).forEach(function (r) {
+      if (!isExtSrc(r)) return;
+      var nm = String(r.extFrom || '').trim();
+      if (!nm) return;
+      var key = nm + '|' + String(r.date || '').slice(0, 10) + '|' + B.num(r.count);
+      if (seen[key]) return;
+      var u = saleExtUnit(r);
+      out.push({
+        id: 'xs-' + r.id, person: nm, date: r.date,
+        count: B.num(r.count), buyPrice: u === null ? 0 : u,
+        paidToParty: B.num(r.paidToParty),
+        customer: r.customer || '', desc: r.desc || '', roll: r.roll || '',
+        _fromSale: true, _noCost: (u === null)
+      });
+    });
+    return out;
+  }
+  function extRowsAll() { return (S.ext || []).concat(extSaleRows()); }
   function extPeopleNames() {
     var out = [];
     (S.ext || []).forEach(function (x) { var p = String(x.person || '').trim(); if (p && out.indexOf(p) < 0) out.push(p); });
@@ -6257,7 +6293,8 @@ nav.tabs a svg{width:21px;height:21px}
       var fr = fv === '' ? saleFreight(v) : B.num(v.freight);
       var cost = B.r2(B.num(v.count) * B.num(v.extCost));
       var pr = B.r2(total - cost - fr);
-      return { label: 'البيع ' + fmt(total, true) + ' − تكلفة المورد (' + fmtNum(v.count) + ' × ' + fmt(B.num(v.extCost), true) + ' = ' + fmt(cost, true) + ')' + (fr ? ' − النولون ' + fmt(fr, true) : '') + ' = ربح الخارجي ' + fmt(pr), value: fmt(rem) };
+      var pp = B.num(v.paidToParty);
+      return { label: 'البيع ' + fmt(total, true) + ' − تكلفة المورد (' + fmtNum(v.count) + ' × ' + fmt(B.num(v.extCost), true) + ' = ' + fmt(cost, true) + ')' + (fr ? ' − النولون ' + fmt(fr, true) : '') + ' = ربح الخارجي ' + fmt(pr) + (pp ? ' · مدفوع للمورد ' + fmt(pp, true) + ' · المتبقي له ' + fmt(B.r2(cost - pp), true) : ''), value: fmt(rem) };
     }
     return { label: 'التكلفه ' + fmt(total, true) + ' — المتبقي', value: fmt(rem) };
   }
@@ -6266,6 +6303,7 @@ nav.tabs a svg{width:21px;height:21px}
     v.extCost = (v.extCost === '' || v.extCost === undefined || v.extCost === null) ? null : B.num(v.extCost);
     v.count = B.num(v.count); v.unitPrice = B.num(v.unitPrice); v.paid = B.num(v.paid);
     v.writeOff = B.num(v.writeOff); v.freight = B.num(v.freight); v.advance = B.num(v.advance);
+    v.paidToParty = B.num(v.paidToParty);
     v.totalOverride = v.totalOverride === '' ? null : B.num(v.totalOverride);
     return v;
   }
@@ -9942,8 +9980,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='254';
-window.BARANIK_VER=22;;
+window.BARANIK_BUILD='255';
+window.BARANIK_VER=23;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
