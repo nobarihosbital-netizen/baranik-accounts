@@ -3089,7 +3089,7 @@ nav.tabs a svg{width:21px;height:21px}
       names = Object.keys(nmSet2).sort(function (a, b) { return a.localeCompare(b, 'ar'); });
     }
     else if (ui.stmtKind === 'supplier') names = B.supplierBalances(S.raw).map(function (x) { return x.name; });
-    else if (ui.stmtKind === 'external') names = B.externalBalances(S.ext, S.extPay).map(function (x) { return x.name; });
+    else if (ui.stmtKind === 'external') names = B.externalBalances(extRowsAll(), S.extPay).map(function (x) { return x.name; });
     else if (ui.stmtKind === 'extcustomer') names = B.extCustomerBalances(S.ext).map(function (x) { return x.name; });
     else if (ui.stmtKind === 'allcust') {
       var nmSet = {};
@@ -4520,7 +4520,7 @@ nav.tabs a svg{width:21px;height:21px}
     var sup = B.supplierBalances(S.raw).filter(function (x) { return B.c(x.remaining) > 0; });
     // الخارجي شقين: مستحق للمصانع المورّدة (شراء) + مستحق على عملاء الخارجي (بيع)
     // أرصدة المصانع المورّدة = شراء − مدفوع داخل الحركة − سداد خارجي (S.extPay)
-    var extFac = B.externalBalances(S.ext || [], S.extPay || []).map(function (x) {
+    var extFac = B.externalBalances(extRowsAll(), S.extPay || []).map(function (x) {
       return { name: x.name, buy: B.c(x.purchase), paid: B.c(x.paid), net: B.c(x.remaining) };
     }).filter(function (x) { return x.net > 0; })
       .sort(function (a, b) { return b.net - a.net; });
@@ -5796,7 +5796,7 @@ nav.tabs a svg{width:21px;height:21px}
     var s = S.sales.filter(function (r) { return String(r.date || '') <= dateStr; });
     var w = S.raw.filter(function (r) { return String(r.date || '') <= dateStr; });
     var e = S.ext.filter(function (r) { return String(r.date || '') <= dateStr; });
-    return { customers: B.customerBalances(s), suppliers: B.supplierBalances(w), ext: B.externalBalances(e, S.extPay || []) };
+    return { customers: B.customerBalances(s), suppliers: B.supplierBalances(w), ext: B.externalBalances(extRowsAll(), S.extPay || []) };
   }
   function viewMonth() {
     var m = ui.month || monthOf(todayISO());
@@ -7625,7 +7625,7 @@ nav.tabs a svg{width:21px;height:21px}
     var cust = B.customerBalances(S.sales);
     var extCust = B.extCustomerBalances(S.ext);
     var sup = B.supplierBalances(S.raw);
-    var extb = B.externalBalances(S.ext, S.extPay);
+    var extb = B.externalBalances(extRowsAll(), S.extPay);
     var T = B.totals(S);
 
     var wsN = newSheet('صافي', [28, 15, 15, 15, 15, 15]);
@@ -8025,7 +8025,7 @@ nav.tabs a svg{width:21px;height:21px}
     }
     stPush('عميل', B.customerBalances(S.sales || []), 'total', 'paid');
     stPush('مورد', B.supplierBalances(S.raw || []), 'cost', 'paid');
-    stPush('خارجي', B.externalBalances(S.ext || [], S.extPay || []), 'purchase', 'paid');
+    stPush('خارجي', B.externalBalances(extRowsAll(), S.extPay || []), 'purchase', 'paid');
     var lastSR = 3 + stRows.length;
     dataSheet('كشف حساب', {
       title: 'حسابات المصنع — كشف حساب (أرصدة كل الحسابات)', sub: sub, table: 'T_stmt',
@@ -8048,7 +8048,7 @@ nav.tabs a svg{width:21px;height:21px}
     var tCust = 0, tSup = 0, tExt = 0;
     B.customerBalances(S.sales || []).forEach(function (x) { tCust += B.c(x.remaining); });
     B.supplierBalances(S.raw || []).forEach(function (x) { tSup += B.c(x.remaining); });
-    B.externalBalances(S.ext || [], S.extPay || []).forEach(function (x) { tExt += B.c(x.remaining); });
+    B.externalBalances(extRowsAll(), S.extPay || []).forEach(function (x) { tExt += B.c(x.remaining); });
     var todayRows = [
       ['مبيعات اليوم', B.num(B.money(dSales)), dCount + ' حركة'],
       ['تحصيل اليوم', B.num(B.money(dPaid)), ''],
@@ -9980,8 +9980,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='255';
-window.BARANIK_VER=23;;
+window.BARANIK_BUILD='256';
+window.BARANIK_VER=24;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
