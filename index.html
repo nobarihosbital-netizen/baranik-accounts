@@ -2343,37 +2343,37 @@ nav.tabs a svg{width:21px;height:21px}
     } else if (kind === 'external' || kind === 'extcustomer') {
       var isCust = kind === 'extcustomer';
       var extSrc = isCust ? (S.ext || []) : extRowsAll();
-      out.opening = stmtOpening(extSrc.filter(function (r) { return String((isCust ? r.customer : r.person) || '').trim() === name; }), kind);
-      var rowsX = extSrc.filter(function (r) { return String((isCust ? r.customer : r.person) || '').trim() === name && stmtInPeriod(r.date); })
-        .slice().sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
-      rowsX.forEach(function (r) {
-        // كشف عميل الخارجي: مفيش اسم مصنع مورّد ولا حسابه — البيان بس
+      var mineX = function (r) { return String((isCust ? r.customer : r.person) || '').trim() === name && stmtInPeriod(r.date); };
+      out.opening = stmtOpening(extSrc.filter(function (r) { return String((isCust ? r.customer : r.person) || '').trim() === name; }), kind, isCust ? [] : extPayList(name));
+      // كل حركاته في كشف واحد، مرتّبة بالتاريخ: الشراء والبيع والدفعات (داخل الحركة + سداد خارجي)
+      var evX = [];
+      extSrc.filter(mineX).forEach(function (r) {
         var desc = (r.roll ? 'برنيكة ' + r.roll + ' · ' : '') + (isCust ? '' : (r.customer || '')) + (r.desc ? ' · ' + r.desc : '');
         if (!isCust && r._fromSale) desc += ' · من حركة مبيعات خارجي';
         if (!isCust && r._noCost) desc += ' · سعر البرنيكة من المورد مش متسجل';
         if (isCust) {
-          push(r.date, desc, 'بيع', B.extSell(r), 0, { qty: B.num(r.count), unit: B.num(r.sellPrice), total: B.extSell(r), kindName: 'بيع' });
-          if (B.c(r.paidFromCustomer)) push(r.date, 'دفعة من العميل', 'دفعة', 0, r.paidFromCustomer);
+          evX.push({ date: r.date, desc: desc, type: 'بيع', d: B.extSell(r), cr: 0, kindName: 'بيع', qty: B.num(r.count), unit: B.num(r.sellPrice), total: B.extSell(r) });
+          if (B.c(r.paidFromCustomer)) evX.push({ date: r.date, desc: 'دفعة من العميل', type: 'دفعة', d: 0, cr: r.paidFromCustomer, kindName: 'دفعة' });
         } else {
           var uX = B.num(r.buyPrice) || (B.num(r.count) ? Math.round((B.c(B.extTotal(r)) / B.num(r.count)) * 100) / 100 : 0);
-          push(r.date, desc, 'شراء', B.extTotal(r), 0, { qty: B.num(r.count), unit: uX, total: B.extTotal(r), kindName: 'شراء' });
-          if (B.c(B.extPaidParty(r))) push(r.date, 'مدفوع للجهة', 'دفعة', 0, B.extPaidParty(r));
+          evX.push({ date: r.date, desc: desc, type: 'شراء', d: B.extTotal(r), cr: 0, kindName: 'شراء', qty: B.num(r.count), unit: uX, total: B.extTotal(r) });
+          if (B.c(B.extPaidParty(r))) evX.push({ date: r.date, desc: 'مدفوع للجهة', type: 'دفعة', d: 0, cr: B.extPaidParty(r), kindName: 'دفعة' });
         }
       });
-      if (!isCust) {
-        extPayList(name, true).forEach(function (p) {
-          push(p.date, 'دفعة للمورد' + (p.note ? ' · ' + p.note : ''), 'دفعة', 0, p.amount);
-        });
-      }
-      var tx = B.extTotals(rowsX);
+      if (!isCust) extPayList(name, true).forEach(function (p) {
+        evX.push({ date: p.date, desc: 'دفعة للمورد' + (p.note ? ' · ' + p.note : ''), type: 'دفعة', d: 0, cr: p.amount, kindName: 'دفعة' });
+      });
+      evX.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+      evX.forEach(function (e) { push(e.date, e.desc, e.type, e.d, e.cr, { kindName: e.kindName, qty: e.qty, unit: e.unit, total: e.total }); });
+      var tx = B.extTotals(extSrc.filter(mineX));
       var paysX = isCust ? [] : extPayList(name, true);
       var paysSum = 0;
       paysX.forEach(function (p) { paysSum += B.c(p.amount); });
-      var buyX = 0, paidX = 0, noCostX = 0;
-      rowsX.forEach(function (r) { buyX += B.c(B.extTotal(r)); paidX += B.c(B.extPaidParty(r)); if (r._noCost) noCostX++; });
+      var buyX = 0, paidX = 0, noCostX = 0, extN = 0;
+      extSrc.filter(mineX).forEach(function (r) { buyX += B.c(B.extTotal(r)); paidX += B.c(B.extPaidParty(r)); if (r._noCost) noCostX++; extN++; });
       out.summary = isCust
-        ? [['إجمالي البيع', tx.sell], ['المدفوع من العميل', tx.paidCustomer], ['المتبقي', tx.remainingCustomer], ['عدد الصفقات', tx.count]]
-        : [['إجمالي الشراء', B.money(buyX)], ['مدفوع على الحركات', B.money(paidX)], ['دفعات للمورد', B.money(paysSum)], ['إجمالي المدفوع', B.money(paidX + paysSum)], ['المستحق للجهة', B.money(buyX - paidX - paysSum)], ['عدد الصفقات', rowsX.length]];
+        ? [['إجمالي البيع', tx.sell], ['المدفوع من العميل', tx.paidCustomer], ['المتبقي', tx.remainingCustomer], ['عدد الصفقات', extN]]
+        : [['إجمالي الشراء', B.money(buyX)], ['مدفوع على الحركات', B.money(paidX)], ['دفعات للمورد', B.money(paysSum)], ['إجمالي المدفوع', B.money(paidX + paysSum)], ['المستحق للجهة', B.money(buyX - paidX - paysSum)], ['عدد الصفقات', extN]];
       if (!isCust && noCostX) out.summary.push(['حركات من غير سعر من المورد', noCostX]);
     } else if (kind === 'supplier') {
       out.opening = stmtOpening(S.raw.filter(function (r) { return String(r.supplier || '').trim() === name; }), 'supplier');
@@ -2983,7 +2983,7 @@ nav.tabs a svg{width:21px;height:21px}
     if (ui.stmtTo && ds > ui.stmtTo) return false;
     return true;
   }
-  function stmtOpening(rows, kind) {
+  function stmtOpening(rows, kind, pays) {
     if (!ui.stmtFrom) return 0;
     var d = 0, c = 0;
     (rows || []).forEach(function (r) {
@@ -2995,6 +2995,12 @@ nav.tabs a svg{width:21px;height:21px}
       else if (kind === 'extcustomer') { d += B.c(B.extSell(r)); c += B.c(B.num(r.paidFromCustomer)); }
       else if (kind === 'truck') { d += B.c(r.freight); c += B.c(r.advance); }
       else { d += B.c(B.saleTotal(r)); c += B.c(r.paid) + B.c(r.writeOff); }
+    });
+    // دفعات قبل بداية الفترة بتتحسب في الرصيد الافتتاحي (زي حركات الشيت)
+    if (kind === 'external') (pays || []).forEach(function (p) {
+      var ds = String(p.date || '').slice(0, 10);
+      if (isRealDate(ds) && ds >= ui.stmtFrom) return;
+      c += B.c(p.amount);
     });
     return B.money(d - c);
   }
@@ -3089,7 +3095,13 @@ nav.tabs a svg{width:21px;height:21px}
       names = Object.keys(nmSet2).sort(function (a, b) { return a.localeCompare(b, 'ar'); });
     }
     else if (ui.stmtKind === 'supplier') names = B.supplierBalances(S.raw).map(function (x) { return x.name; });
-    else if (ui.stmtKind === 'external') names = B.externalBalances(extRowsAll(), S.extPay).map(function (x) { return x.name; });
+    else if (ui.stmtKind === 'external') {
+      // كل اسم ليه حركة خارجي أو دفعة — عشان صاحب الدفعة بس يطلعله كشف برصيد دائن
+      var nmSetX = {};
+      B.externalBalances(extRowsAll(), S.extPay).forEach(function (x) { if (x.name) nmSetX[x.name] = 1; });
+      (S.extPay || []).forEach(function (p) { var n = String(p.person || '').trim(); if (n) nmSetX[n] = 1; });
+      names = Object.keys(nmSetX).sort(function (a, b) { return a.localeCompare(b, 'ar'); });
+    }
     else if (ui.stmtKind === 'extcustomer') names = B.extCustomerBalances(S.ext).map(function (x) { return x.name; });
     else if (ui.stmtKind === 'allcust') {
       var nmSet = {};
@@ -9980,8 +9992,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='256';
-window.BARANIK_VER=24;;
+window.BARANIK_BUILD='257';
+window.BARANIK_VER=25;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
