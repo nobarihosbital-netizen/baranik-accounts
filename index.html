@@ -3501,7 +3501,7 @@ nav.tabs a svg{width:21px;height:21px}
     if (!d.rows.length) h += '<tr><td style="' + cell + '" colspan="5">مفيش مصروفات الشهر ده</td></tr>';
     d.rows.forEach(function (r) {
       h += '<tr><td style="' + cell + '">' + d2s(r.date) + '</td><td style="' + cell + '">' + esc(r.type) + '</td>' +
-        '<td style="' + cell + '">' + esc(r.note) + '</td><td style="' + cell + '">' + esc(r.paidTo) + '</td>' +
+        '<td style="' + cell + '">' + esc(r.note) + '</td><td style="' + cell + '">' + esc(r.paidTo || '—') + '</td>' +
         '<td style="' + cell + '">' + fmt(r.amount) + '</td></tr>';
     });
     h += '<tr style="background:#F6EFD8;font-weight:700"><td style="' + cell + '" colspan="4">الإجمالي</td><td style="' + cell + '">' + fmt(d.cur.total) + '</td></tr>';
@@ -7399,7 +7399,7 @@ nav.tabs a svg{width:21px;height:21px}
       { k: 'date', label: 'التاريخ', type: 'date', value: row.date || todayISO() },
       { k: 'type', label: 'النوع', type: 'select', value: row.type || opts[0], options: opts },
       { k: 'amount', label: 'المبلغ', type: 'number', value: row.amount === undefined ? '' : row.amount },
-      { k: 'paidTo', label: 'مدفوع لمين (اختياري)', type: 'text', value: row.paidTo || '' },
+      { k: 'paidTo', label: 'مدفوع لـ (اختياري)', type: 'text', value: row.paidTo || '', hint: 'اسم الشخص أو الجهة اللي ادفع لها' },
       { k: 'note', label: 'ملاحظة', type: 'text', value: row.note || '' }
     ], {
       onSave: function (v) {
@@ -8245,16 +8245,16 @@ nav.tabs a svg{width:21px;height:21px}
       repTbl(['اليوم', 'العميل', 'البرانيك', 'العدد', 'سعر الوحدة', 'التكلفة', 'التحصيل', 'المتبقي', 'نولون'], sRows, 11.5) + '</div>');
     // 3) صفحة المصروفات
     var expRows = mE.map(function (r) {
-      return '<tr>' + repCell(d2s(r.date)) + repCell(esc(r.type)) + repCell(fmt(r.amount), 1) + repCell(esc(r.note || '')) + '</tr>';
+      return '<tr>' + repCell(d2s(r.date)) + repCell(esc(r.type)) + repCell(esc(r.paidTo || '—')) + repCell(fmt(r.amount), 1) + repCell(esc(r.note || '')) + '</tr>';
     });
     (S.meta.fixedItems || []).forEach(function (it) {
       var amt = fixedAmount(month, it);
-      if (B.c(amt)) expRows.push('<tr>' + repCell(d2s(monthEnd(month))) + repCell('ثابت: ' + esc(String(it))) + repCell(fmt(amt), 1) + repCell('') + '</tr>');
+      if (B.c(amt)) expRows.push('<tr>' + repCell(d2s(monthEnd(month))) + repCell('ثابت: ' + esc(String(it))) + repCell('—') + repCell(fmt(amt), 1) + repCell('') + '</tr>');
     });
-    if (expRows.length) expRows.push('<tr style="background:#EAF4F0;font-weight:800">' + repCell('الإجمالي') + repCell('') +
+    if (expRows.length) expRows.push('<tr style="background:#EAF4F0;font-weight:800">' + repCell('الإجمالي') + repCell('') + repCell('') +
       repCell(fmt(B.money(B.c(B.money(expVar)) + fixedT)), 1) + repCell('') + '</tr>');
     blocks.push(repPageHead(month, 'المصروفات (' + expRows.length + ' بند)') +
-      repTbl(['التاريخ', 'النوع', 'المبلغ', 'ملاحظات'], expRows, 11.5) + '</div>');
+      repTbl(['التاريخ', 'النوع', 'مدفوع لـ', 'المبلغ', 'ملاحظات'], expRows, 11.5) + '</div>');
     // 4) صفحة الخامة
     var rW = 0;
     var rRows = mR.map(function (r) {
@@ -10153,8 +10153,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='261';
-window.BARANIK_VER=29;;
+window.BARANIK_BUILD='262';
+window.BARANIK_VER=30;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
