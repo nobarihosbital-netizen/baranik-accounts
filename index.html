@@ -8145,9 +8145,9 @@ nav.tabs a svg{width:21px;height:21px}
     });
   }
 
-  function repTbl(headers, rows) {
-    return '<table style="width:100%;border-collapse:collapse;font-size:10px;direction:rtl">' +
-      '<thead><tr>' + headers.map(function (x) { return '<th style="border-bottom:1px solid #CFDED8;padding:3px 2px;font-size:9.5px;color:#0E3B32;background:#EAF4F0;white-space:nowrap;text-align:center">' + x + '</th>'; }).join('') + '</tr></thead>' +
+  function repTbl(headers, rows, fs) {
+    return '<table style="width:100%;border-collapse:collapse;font-size:' + (fs || 10) + 'px;direction:rtl">' +
+      '<thead><tr>' + headers.map(function (x) { return '<th style="border-bottom:1px solid #CFDED8;padding:4px 3px;font-size:' + ((fs || 10) - 0.5) + 'px;color:#0E3B32;background:#EAF4F0;white-space:nowrap;text-align:center">' + x + '</th>'; }).join('') + '</tr></thead>' +
       '<tbody>' + rows.join('') + '</tbody></table>';
   }
   function repTwo(headers, rows, minRows) {
@@ -8187,7 +8187,15 @@ nav.tabs a svg{width:21px;height:21px}
     return h;
   }
   function repSec(t) { return '<h3 style="font-size:14px;margin:12px 0 5px;color:#0E3B32">' + t + '</h3>'; }
-  function reportHtml(month, snap) {
+  function repPageHead(month, title) {
+    return '<div style="font-family:Cairo,sans-serif;direction:rtl;background:#fff;padding:18px;width:760px;color:#0e1b1a">' +
+      '<div style="border-bottom:1px solid #DEE8E4;padding-bottom:6px;margin-bottom:10px">' +
+      '<div style="font-size:13px;font-weight:800;color:#0E3B32">' + esc(S.meta.factory || '') + '</div>' +
+      '<div style="font-size:9.5px;color:#6E7A74;margin-top:2px">تقرير شهر ' + esc(month) + ' \u00b7 ' + esc(d2s(monthEnd(month))) + ' \u00b7 ' + esc(verLabel()) + ' build ' + esc(String(window.BARANIK_BUILD || '')) + '</div>' +
+      '</div>' +
+      '<h3 style="font-size:16px;margin:0 0 10px;color:#0E3B32">' + title + '</h3>';
+  }
+  function repBlocks(month, snap) {
     var src = snap || { sales: S.sales, raw: S.raw, expenses: S.expenses, workers: S.workers, labor: S.labor, advances: S.advances, workerExtras: S.workerExtras };
     var inM = function (r) { return monthOf(r.date) === month; };
     var supOf = function (r) { return String((r && r.supplier) || '').trim(); };
@@ -8213,20 +8221,26 @@ nav.tabs a svg{width:21px;height:21px}
       advTot += B.c(lm.advances);
       return { w: w, lm: lm };
     });
-    var net = B.c(B.money(salesTot)) - B.c(B.money(expVar)) - B.c(B.money(fixedT)) - B.c(B.money(rawTot)) - B.c(B.money(freiTot)) - B.c(B.money(wageTot));
-    var h = repHead(month, 'تقرير شهر ' + month);
-    var sum = [['إجمالي المبيعات (مصنع)', fmt(B.money(salesTot))], ['التحصيل', fmt(B.money(collectTot))], ['النولون', fmt(B.money(freiTot))],
-      ['إجمالي الخامة', fmt(B.money(rawTot))], ['المصروفات المتغيرة', fmt(B.money(expVar))]];
+    var net = B.c(B.money(salesTot)) - B.c(B.money(rawTot)) - B.c(B.money(freiTot)) - B.c(B.money(expVar)) - B.c(B.money(fixedT)) - B.c(B.money(wageTot));
+    var blocks = [];
+    // 1) صفحة الملخص
+    var h1 = repHead(month, 'تقرير شهر ' + month);
+    var sum = [['إجمالي المبيعات', fmt(B.money(salesTot))], ['إجمالي الخامة', fmt(B.money(rawTot))], ['النولون', fmt(B.money(freiTot))],
+      ['المصروفات المتغيرة', fmt(B.money(expVar))]];
     if (fixedT) sum.push(['المصروفات الثابتة', fmt(B.money(fixedT))]);
     sum.push(['إجمالي المصروفات', fmt(B.money(B.c(B.money(expVar)) + fixedT))], ['الأجور', fmt(B.money(wageTot))], ['صافي المصنع', fmt(B.money(net)), true]);
-    h += repSummary(sum);
-    h += '<div style="font-size:10.5px;color:#8A6A12;background:#FBF6E6;border-radius:8px;padding:6px 9px;margin:6px 0 2px">الشغل الخارجي مش داخل في التقرير ده — ليه تقرير لوحده من شاشة التقرير.</div>';
-    h += repSec('المبيعات (' + mS.length + ' حركة)');
-    h += repTwo(['اليوم', 'العميل', 'البرانيك', 'العدد', 'سعر الوحدة', 'التكلفة', 'التحصيل', 'المتبقي', 'نولون'],
-      mS.map(function (r) {
-        return '<tr>' + repCell(d2s(r.date)) + repCell(esc(r.customer)) + repCell(esc(r.roll)) + repCell(fmtNum(r.count), 1) + repCell(fmtNum(r.unitPrice, 2), 1) +
-          repCell(fmt(B.saleTotal(r)), 1) + repCell(fmt(B.num(r.paid)), 1) + repCell(fmt(B.saleRemaining(r)), 1) + repCell(fmt(B.num(r.freight)), 1) + '</tr>';
-      }), 24);
+    h1 += repSummary(sum);
+    h1 += '<div style="font-size:10.5px;color:#8A6A12;background:#FBF6E6;border-radius:8px;padding:6px 9px;margin:6px 0 2px">الشغل الخارجي مش داخل في التقرير ده — ليه تقرير لوحده من شاشة التقرير.</div>';
+    h1 += '</div>';
+    blocks.push(h1);
+    // 2) صفحة المبيعات — بعرض الورق كله
+    blocks.push(repPageHead(month, 'المبيعات (' + mS.length + ' حركة)') +
+      repTbl(['اليوم', 'العميل', 'البرانيك', 'العدد', 'سعر الوحدة', 'التكلفة', 'التحصيل', 'المتبقي', 'نولون'],
+        mS.map(function (r) {
+          return '<tr>' + repCell(d2s(r.date)) + repCell(esc(r.customer)) + repCell(esc(r.roll)) + repCell(fmtNum(r.count), 1) + repCell(fmtNum(r.unitPrice, 2), 1) +
+            repCell(fmt(B.saleTotal(r)), 1) + repCell(fmt(B.num(r.paid)), 1) + repCell(fmt(B.saleRemaining(r)), 1) + repCell(fmt(B.num(r.freight)), 1) + '</tr>';
+        }), 11.5) + '</div>');
+    // 3) صفحة المصروفات
     var expRows = mE.map(function (r) {
       return '<tr>' + repCell(d2s(r.date)) + repCell(esc(r.type)) + repCell(fmt(r.amount), 1) + repCell(esc(r.note || '')) + '</tr>';
     });
@@ -8234,24 +8248,35 @@ nav.tabs a svg{width:21px;height:21px}
       var amt = fixedAmount(month, it);
       if (B.c(amt)) expRows.push('<tr>' + repCell(d2s(monthEnd(month))) + repCell('ثابت: ' + esc(String(it))) + repCell(fmt(amt), 1) + repCell('') + '</tr>');
     });
-    h += repSec('المصروفات (' + expRows.length + ' بند)');
-    h += repTwo(['التاريخ', 'النوع', 'المبلغ', 'ملاحظات'], expRows, 20);
-    h += repSec('الخامة (' + mR.length + ' حركة)');
-    h += repTwo(['التاريخ', 'المورد', 'الكمية', 'سعر ك', 'الإجمالي'],
-      mR.map(function (r) { return '<tr>' + repCell(d2s(r.date)) + repCell(esc(r.supplier)) + repCell(fmtNum(r.weight), 1) + repCell(fmtNum(r.pricePerKg, 2), 1) + repCell(fmt(B.rawTotal(r)), 1) + '</tr>'; }), 20);
-    h += repSec('الأجور (' + wages.length + ' عامل)');
-    h += repTbl(['الاسم', 'الراتب', 'أجر يومي', 'غياب', 'أجر غياب', 'إضافات', 'خصومات', 'سلفيات', 'متبقي'],
-      wages.map(function (x) {
-        var fx = x.lm.type === 'fixed';
-        return '<tr>' + repCell(esc(x.w.name) + (fx ? ' (ثابت)' : '')) + repCell(fmt(x.lm.salary), 1) +
-          repCell(fx ? '—' : fmtNum(x.lm.dayRate, 2), 1) + repCell(fx ? '—' : String(x.lm.absent), 1) +
-          repCell(fx ? '—' : fmt(x.lm.absentCost), 1) + repCell(fmt(x.lm.bonus), 1) + repCell(fmt(x.lm.discount), 1) +
-          repCell(fmt(x.lm.advances), 1) + repCell(fmt(x.lm.remaining), 1) + '</tr>';
-      }));
-    if (B.c(B.money(advTot))) h += '<div style="font-size:10.5px;color:#8A6A12;background:#FBF6E6;border-radius:8px;padding:6px 9px;margin:6px 0 0">السلفيات ' + fmt(B.money(advTot)) + ' متخصومة من العمال في عمود «متبقي» — ومش داخلة في بند الأجور. بند الأجور = الراتب ناقص الغياب.</div>';
-    h += '</div>';
-    return h;
+    blocks.push(repPageHead(month, 'المصروفات (' + expRows.length + ' بند)') +
+      repTbl(['التاريخ', 'النوع', 'المبلغ', 'ملاحظات'], expRows, 11.5) + '</div>');
+    // 4) صفحة الخامة
+    blocks.push(repPageHead(month, 'الخامة (' + mR.length + ' حركة)') +
+      repTbl(['التاريخ', 'المورد', 'الكمية', 'سعر ك', 'الإجمالي'],
+        mR.map(function (r) { return '<tr>' + repCell(d2s(r.date)) + repCell(esc(r.supplier)) + repCell(fmtNum(r.weight), 1) + repCell(fmtNum(r.pricePerKg, 2), 1) + repCell(fmt(B.rawTotal(r)), 1) + '</tr>'; }), 11.5) + '</div>');
+    // 5) صفحة المرتبات
+    var wSal = 0, wAbs = 0, wAbsC = 0, wNetA = 0, wBon = 0, wDis = 0, wAdv = 0, wRem = 0;
+    var wageRows = wages.map(function (x) {
+      var fx = x.lm.type === 'fixed';
+      var netA = B.c(x.lm.salary) - B.c(x.lm.absentCost);
+      wSal += B.c(x.lm.salary); wAbs += (fx ? 0 : B.num(x.lm.absent)); wAbsC += B.c(x.lm.absentCost);
+      wNetA += netA; wBon += B.c(x.lm.bonus); wDis += B.c(x.lm.discount); wAdv += B.c(x.lm.advances); wRem += B.c(x.lm.remaining);
+      return '<tr>' + repCell(esc(x.w.name) + (fx ? ' (ثابت)' : '')) + repCell(fmt(x.lm.salary), 1) +
+        repCell(fx ? '—' : fmtNum(x.lm.dayRate, 2), 1) + repCell(fx ? '—' : String(x.lm.absent), 1) +
+        repCell(fx ? '—' : fmt(x.lm.absentCost), 1) + repCell(fmt(B.money(netA)), 1) +
+        repCell(fmt(x.lm.bonus), 1) + repCell(fmt(x.lm.discount), 1) +
+        repCell(fmt(x.lm.advances), 1) + repCell(fmt(x.lm.remaining), 1) + '</tr>';
+    });
+    wageRows.push('<tr style="background:#EAF4F0;font-weight:800">' + repCell('الإجمالي') + repCell(fmt(B.money(wSal)), 1) +
+      repCell('') + repCell(String(wAbs), 1) + repCell(fmt(B.money(wAbsC)), 1) + repCell(fmt(B.money(wNetA)), 1) +
+      repCell(fmt(B.money(wBon)), 1) + repCell(fmt(B.money(wDis)), 1) + repCell(fmt(B.money(wAdv)), 1) + repCell(fmt(B.money(wRem)), 1) + '</tr>');
+    var wageHtml = repPageHead(month, 'الأجور (' + wages.length + ' عامل)') +
+      repTbl(['الاسم', 'الراتب', 'أجر يومي', 'غياب', 'أجر غياب', 'إجمالي المرتب بعد خصم الغياب', 'إضافات', 'خصومات', 'سلفيات', 'متبقي'], wageRows, 11.5);
+    if (B.c(B.money(advTot))) wageHtml += '<div style="font-size:10.5px;color:#8A6A12;background:#FBF6E6;border-radius:8px;padding:6px 9px;margin:8px 0 0">السلفيات ' + fmt(B.money(advTot)) + ' متخصومة من العمال في عمود «متبقي» — ومش داخلة في بند الأجور. بند الأجور = الراتب ناقص الغياب.</div>';
+    blocks.push(wageHtml + '</div>');
+    return blocks;
   }
+  function reportHtml(month, snap) { return repBlocks(month, snap).join(''); }
   function extReportHtml(month) {
     var rows = extRowsAll().filter(function (r) { return monthOf(r.date) === month; })
       .sort(function (x, y) { return String(x.date).localeCompare(String(y.date)); });
@@ -8852,32 +8877,40 @@ nav.tabs a svg{width:21px;height:21px}
 
   function exportMonthPdf(month) {
     if (!window.html2canvas || !window.jspdf) { alert('مكتبة الـPDF مش محمّلة. اقفل التطبيق وافتحه تاني.'); return; }
+    var blocks = repBlocks(month);
     var holder = document.createElement('div');
     holder.style.position = 'fixed';
     holder.style.top = '0';
     holder.style.left = '-10000px';
-    holder.innerHTML = reportHtml(month);
     document.body.appendChild(holder);
-    var node = holder.firstChild;
-    var fullW = Math.max(node.scrollWidth || 0, node.offsetWidth || 0, 744);
-    html2canvas(node, { scale: 2, backgroundColor: '#ffffff', width: fullW, windowWidth: fullW + 24, x: 0, scrollX: 0 }).then(function (canvas) {
-      var jsPDF = window.jspdf.jsPDF;
-      var pdf = new jsPDF({ orientation: 'p', unit: 'pt', format: 'a4' });
-      var pw = pdf.internal.pageSize.getWidth();
-      var ph = pdf.internal.pageSize.getHeight();
-      var imgW = pw - 24;
-      var imgH = canvas.height * imgW / canvas.width;
-      var img = canvas.toDataURL('image/jpeg', 0.92);
-      var y = 12;
-      var remaining = imgH;
-      pdf.addImage(img, 'JPEG', 12, y, imgW, imgH);
-      remaining -= (ph - 24);
-      while (remaining > 0) {
-        pdf.addPage();
-        y = 12 - (imgH - remaining);
-        pdf.addImage(img, 'JPEG', 12, y, imgW, imgH);
-        remaining -= (ph - 24);
-      }
+    var jsPDF = window.jspdf.jsPDF;
+    var pdf = new jsPDF({ orientation: 'p', unit: 'pt', format: 'a4' });
+    var pw = pdf.internal.pageSize.getWidth();
+    var ph = pdf.internal.pageSize.getHeight();
+    var imgW = pw - 24;
+    var pageH = ph - 24;
+    var started = false;
+    var seq = Promise.resolve();
+    blocks.forEach(function (html) {
+      seq = seq.then(function () {
+        holder.innerHTML = html;
+        var node = holder.firstChild;
+        var fullW = Math.max(node.scrollWidth || 0, node.offsetWidth || 0, 744);
+        return html2canvas(node, { scale: 2, backgroundColor: '#ffffff', width: fullW, windowWidth: fullW + 24, x: 0, scrollX: 0 }).then(function (canvas) {
+          var img = canvas.toDataURL('image/jpeg', 0.92);
+          var imgH = canvas.height * imgW / canvas.width;
+          var offset = 0, remaining = imgH;
+          while (remaining > 0) {
+            if (started) pdf.addPage();
+            started = true;
+            pdf.addImage(img, 'JPEG', 12, 12 - offset, imgW, imgH);
+            offset += pageH;
+            remaining -= pageH;
+          }
+        });
+      });
+    });
+    seq.then(function () {
       savePdf(pdf, exportName('تقرير شهر ' + month, '.pdf'));
       document.body.removeChild(holder);
     }).catch(function (e) {
@@ -10109,8 +10142,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='258';
-window.BARANIK_VER=26;;
+window.BARANIK_BUILD='259';
+window.BARANIK_VER=27;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
