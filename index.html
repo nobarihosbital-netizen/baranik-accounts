@@ -8656,7 +8656,10 @@ nav.tabs a svg{width:21px;height:21px}
         notes.push((x.kind === 'discount' ? 'خصم ' : 'إضافة ') + fmt(x.amount) + (x.note ? ' — ' + x.note : ''));
       });
       rows.push({
-        day: d, date: ds, weekday: dayName(ds), friday: fri && (st === 'present' || st === 'half'), fridayDay: fri,
+        day: d, date: ds, weekday: dayName(ds),
+        // علامة «إضافي» تظهر بس لو معامل الجمعة أكبر من صفر (يعني فعلًا فيه فلوس بتتحسب)
+        friday: fri && (st === 'present' || st === 'half') && (Number(S.meta.fridayFactor === undefined || S.meta.fridayFactor === '' ? 1 : S.meta.fridayFactor) || 0) > 0,
+        fridayDay: fri,
         status: st === 'present' ? 'حاضر' : st === 'half' ? 'نص يوم' : st === 'absent' ? 'غائب' : '',
         hours: dayHours(w.id, ds),
         advance: B.money(adv), note: notes.join(' · ')
@@ -8705,10 +8708,15 @@ nav.tabs a svg{width:21px;height:21px}
     saveWorkbook(wb, 'كشف-عامل-' + w.name + '-' + month + '.xlsx');
     S.meta.lastExport = todayISO(); save(); render();
   }
-  function attBadge(txt) {
+  function attBadge(txt, fri) {
     var t = String(txt || '').trim();
     var bg = '#F1F3F2', col = '#4A5A55';
-    if (t === 'حاضر') { bg = '#E7F5EC'; col = '#146B36'; }
+    if (fri) {
+      // الجمعة ليها لونين: جمعة بحضور (إضافي) وجمعة إجازة
+      if (t === 'حاضر') { bg = '#EFE7F7'; col = '#5B2D8E'; }
+      else if (t === 'نص يوم') { bg = '#EAF1F7'; col = '#1F4E79'; }
+      else { bg = '#F3EFE2'; col = '#7A6A3A'; }
+    } else if (t === 'حاضر') { bg = '#E7F5EC'; col = '#146B36'; }
     else if (t === 'غائب' || t === 'غايب') { bg = '#FCEBEA'; col = '#A3201B'; }
     else if (t === 'نص يوم') { bg = '#EAF1F7'; col = '#1F4E79'; }
     if (!t) return '<span style="color:#9AA7A3">—</span>';
@@ -8717,15 +8725,14 @@ nav.tabs a svg{width:21px;height:21px}
   function workerSheetHtml(w, m) {
     var d = workerSheetRows(w, m);
     var lm = d.lm;
-    var bd = 'border:1px solid #111;padding:4px 6px';
-    var h = '<div style="font-family:Cairo,sans-serif;direction:rtl;background:#fff;padding:14px;width:720px;color:#000">';
-    h += '<div style="font-size:11px;color:#555;margin-bottom:2px;font-weight:700">' + esc(S.meta.factory) + '</div>';
-    if (S.meta.address) h += '<div style="font-size:10.5px;color:#555;margin-bottom:2px">' + esc(S.meta.address) + '</div>';
-    h += '<div style="font-size:10.5px;color:#555;margin-bottom:6px">' + esc(S.meta.owner || '') + ' — ' + esc(S.meta.phone || '') + '</div>';
-    h += '<table style="width:100%;border-collapse:collapse;font-size:12.5px;text-align:center">';
+    var bd = 'border:1px solid #111;padding:2px 5px';
+    var h = '<div style="font-family:Cairo,sans-serif;direction:rtl;background:#fff;padding:8px;width:720px;color:#000">';
+    h += '<div style="font-size:10px;font-weight:700;color:#333;line-height:1.25">' + esc(S.meta.factory) + (S.meta.address ? ' — ' + esc(S.meta.address) : '') + '</div>';
+    h += '<div style="font-size:9.5px;color:#333;line-height:1.25;margin-bottom:3px">' + esc(S.meta.owner || '') + ' — ' + esc(S.meta.phone || '') + '</div>';
+    h += '<table style="width:100%;border-collapse:collapse;font-size:10.5px;text-align:center;line-height:1.2">';
     h += '<thead><tr style="background:#e9e9e9;font-weight:700">' +
-      '<th style="' + bd + ';width:96px">الاسم / ' + esc(w.name) + '</th>' +
-      '<th style="' + bd + '" colspan="2">شهر ' + monthLabel(m) + '</th></tr>' +
+      '<th style="' + bd + ';width:30%">الاسم / ' + esc(w.name) + '</th>' +
+      '<th style="' + bd + '" colspan="3">شهر ' + monthLabel(m) + '</th></tr>' +
       '<tr style="background:#f2f2f2;font-weight:700">' +
       '<th style="' + bd + ';width:30%">اليوم</th>' +
       '<th style="' + bd + ';width:34%">الحضور والغياب</th>' +
@@ -8735,25 +8742,22 @@ nav.tabs a svg{width:21px;height:21px}
       var bg = r.friday ? 'background:#FBF3DA' : '';
       h += '<tr style="' + bg + '">' +
         '<td style="' + bd + ';font-weight:700">' + r.day + ' ' + r.weekday + (r.friday ? ' · إضافي' : '') + '</td>' +
-        '<td style="' + bd + '">' + attBadge(r.status) + '</td>' +
+        '<td style="' + bd + '">' + attBadge(r.status, r.fridayDay) + '</td>' +
         '<td style="' + bd + '">' + (r.advance ? fmt(r.advance) : '') + '</td>' +
         '<td style="' + bd + ';text-align:right">' + esc(r.note || '') + '</td></tr>';
     });
-    var sums = [
-      ['مرتب الشهر', fmt(lm.salary)],
-      ['عدد أيام الغياب بالتكلفه', lm.absent + ' يوم = ' + fmt(lm.absentCost)],
-      ['نص يوم (' + (lm.half || 0) + ' يوم)', fmt(lm.halfPay)],
-      ['جمعات (إضافي)', fmt(lm.fridayBonus)],
-      ['ساعات إضافي (' + (lm.otHours || 0) + ' ساعة)', fmt(lm.otPay)],
-      ['إضافات', fmt(lm.bonus)],
-      ['خصومات', fmt(lm.discount)],
-      ['السلف خلال الشهر', fmt(lm.advances)],
-      ['باقي المرتب', fmt(lm.remaining)]
-    ];
-    sums.forEach(function (x) {
-      h += '<tr style="background:#f7f7f7;font-weight:700"><td style="' + bd + '" colspan="3">' + x[0] + '</td>' +
-        '<td style="' + bd + '">' + x[1] + '</td></tr>';
-    });
+    // ملخص المرتب في سطرين مضغوطين
+    var line1 = ['مرتب الشهر <b>' + fmt(lm.salary) + '</b>',
+      'غياب <b>' + lm.absent + ' يوم = ' + fmt(lm.absentCost) + '</b>',
+      'نص يوم <b>' + (lm.half || 0) + ' = ' + fmt(lm.halfPay) + '</b>',
+      'جمعات <b>' + fmt(lm.fridayBonus) + '</b>'].join(' &nbsp;·&nbsp; ');
+    var line2 = ['ساعات إضافي <b>' + (lm.otHours || 0) + ' س = ' + fmt(lm.otPay) + '</b>',
+      'إضافات <b>' + fmt(lm.bonus) + '</b>',
+      'خصومات <b>' + fmt(lm.discount) + '</b>',
+      'السلف <b>' + fmt(lm.advances) + '</b>',
+      'باقي المرتب <b>' + fmt(lm.remaining) + '</b>'].join(' &nbsp;·&nbsp; ');
+    h += '<tr style="background:#f7f7f7;font-size:10.5px"><td style="' + bd + ';text-align:right" colspan="4">' + line1 + '</td></tr>';
+    h += '<tr style="background:#f7f7f7;font-size:10.5px"><td style="' + bd + ';text-align:right" colspan="4">' + line2 + '</td></tr>';
     h += '</tbody></table></div>';
     return h;
   }
@@ -10162,8 +10166,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='263';
-window.BARANIK_VER=31;;
+window.BARANIK_BUILD='266';
+window.BARANIK_VER=34;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
