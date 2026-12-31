@@ -8746,18 +8746,22 @@ nav.tabs a svg{width:21px;height:21px}
         '<td style="' + bd + '">' + (r.advance ? fmt(r.advance) : '') + '</td>' +
         '<td style="' + bd + ';text-align:right">' + esc(r.note || '') + '</td></tr>';
     });
-    // ملخص المرتب في سطرين مضغوطين
-    var line1 = ['مرتب الشهر <b>' + fmt(lm.salary) + '</b>',
-      'غياب <b>' + lm.absent + ' يوم = ' + fmt(lm.absentCost) + '</b>',
-      'نص يوم <b>' + (lm.half || 0) + ' = ' + fmt(lm.halfPay) + '</b>',
-      'جمعات <b>' + fmt(lm.fridayBonus) + '</b>'].join(' &nbsp;·&nbsp; ');
-    var line2 = ['ساعات إضافي <b>' + (lm.otHours || 0) + ' س = ' + fmt(lm.otPay) + '</b>',
-      'إضافات <b>' + fmt(lm.bonus) + '</b>',
-      'خصومات <b>' + fmt(lm.discount) + '</b>',
-      'السلف <b>' + fmt(lm.advances) + '</b>',
-      'باقي المرتب <b>' + fmt(lm.remaining) + '</b>'].join(' &nbsp;·&nbsp; ');
-    h += '<tr style="background:#f7f7f7;font-size:10.5px"><td style="' + bd + ';text-align:right" colspan="4">' + line1 + '</td></tr>';
-    h += '<tr style="background:#f7f7f7;font-size:10.5px"><td style="' + bd + ';text-align:right" colspan="4">' + line2 + '</td></tr>';
+    // بلوك الملخص زي القديم بالظبط: 9 سطور منفصلة
+    var sums = [
+      ['مرتب الشهر', fmt(lm.salary)],
+      ['عدد أيام الغياب بالتكلفه', lm.absent + ' يوم = ' + fmt(lm.absentCost)],
+      ['نص يوم (' + (lm.half || 0) + ' يوم)', fmt(lm.halfPay)],
+      ['جمعات (إضافي)', fmt(lm.fridayBonus)],
+      ['ساعات إضافي (' + (lm.otHours || 0) + ' ساعة)', fmt(lm.otPay)],
+      ['إضافات', fmt(lm.bonus)],
+      ['خصومات', fmt(lm.discount)],
+      ['السلف خلال الشهر', fmt(lm.advances)],
+      ['باقي المرتب', fmt(lm.remaining)]
+    ];
+    sums.forEach(function (x) {
+      h += '<tr style="background:#f7f7f7;font-weight:700"><td style="' + bd + '" colspan="3">' + x[0] + '</td>' +
+        '<td style="' + bd + '">' + x[1] + '</td></tr>';
+    });
     h += '</tbody></table></div>';
     return h;
   }
@@ -10166,8 +10170,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='266';
-window.BARANIK_VER=34;;
+window.BARANIK_BUILD='267';
+window.BARANIK_VER=35;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
