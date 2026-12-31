@@ -5831,7 +5831,8 @@ nav.tabs a svg{width:21px;height:21px}
       '</div>';
     if (sum.opening) h += '<div class="note" style="margin-top:10px">فيه رصيد افتتاحي (تصفيه) بقيمة ' + fmt(sum.opening) + ' مسجل في الشهر ده — محسوب في أرصدة العملاء ومش محسوب مبيعات.</div>';
     h += '<div class="actions" style="margin-top:12px"><button class="btn primary" id="dlMonth">تقرير الشهر Excel</button>' +
-      '<button class="btn ghost" id="dlMonthPdf">PDF</button></div>';
+      '<button class="btn ghost" id="dlMonthPdf">PDF</button>' +
+      '<button class="btn ghost" id="dlExtMonthPdf">تقرير الخارجي PDF</button></div>';
     if (S.reports && S.reports[m]) {
       h += '<div class="actions" style="margin-top:10px"><button class="btn ghost" id="dlMonthSaved">نزّل نسخة الشهر المقفول المحفوظة</button></div>';
     }
@@ -6285,6 +6286,7 @@ nav.tabs a svg{width:21px;height:21px}
         count: B.num(r.count), buyPrice: u === null ? 0 : u,
         paidToParty: B.num(r.paidToParty),
         customer: r.customer || '', desc: r.desc || '', roll: r.roll || '',
+        sellPrice: B.num(r.sellPrice) || B.num(r.unitPrice), paidFromCustomer: B.num(r.paidFromCustomer), freight: B.num(r.freight),
         _fromSale: true, _noCost: (u === null)
       });
     });
@@ -6777,7 +6779,7 @@ nav.tabs a svg{width:21px;height:21px}
     if (e.target && e.target.id === 'dayDate') { ui.todayDate = e.target.value; render(); return; }
   });
   document.addEventListener('click', function (e) {
-    var el = e.target.closest ? e.target.closest('[data-href],[data-edit],[data-pick],[data-restore],[data-delnote],#add,#addExp,#addFixedItem,#clearSel,#costPdf,#costXlsx,#dashBackup,#dashRestore,#dashSheetPdf,#dashSheetXlsx,#salesSheetPdf,#salesSheetXlsx,#rawSheetPdf,#rawSheetXlsx,#more,#backStmt,#backStmtFix,#fixQty,#addNote,#editMeta,#wipe,#expXlsx,#hdrXlsx,#expJson,#impXlsx,#impJson,#lockMonth,#unlockMonth,#dlMonth,#dlMonthSaved,#dlMonthPdf,#addWorker,#editWorker,#addAdv,#addExtra,#addDisc,#addRaise,#backLabor,#editCarried,#editFixedCap,#ymEdit,#dlYear,#dlYearPdf,#dlWages,#dlWagesPdf,#dlWorker,#dlWorkerPdf,#dlWorkerSheet,#dlWorkerSheetPdf,#dlAllSheetsPdf,#dlToday,#dlTodayPdf,#rcPdfAll,#rcPdfMonth,#rcAdd,#rcBack,#rcOpenCat,[data-rcopen],#bkCopy,#bkDownload,#bkRestore,#bkPickFile,#stmtPdf,#stmtXlsx,#truckAllPdf,#truckAllXlsx,#expStmtPdf,#expStmtXlsx,[data-preset],[data-group],[data-unit],[data-dayact],#addOt,#addWNote,#addTruckPay,#addTruckAdd,#addExtPay,[data-rcup],[data-rcdown],[data-rcrot],[data-rcdel],[data-day],[data-worker],[data-editworker],[data-salmode],[data-linklabor],[data-deladv],[data-advedit],[data-src],[data-wk],[data-sup2],[data-cust],[data-ptab],[data-editxpay],[data-opt],[data-logo],[data-kind],[data-sup],[data-tap],[data-adv],[data-delwnote],[data-editnote],[data-editwnote],[data-wage],#wagePdf,#wageXlsx,#wageMonth') : null;
+    var el = e.target.closest ? e.target.closest('[data-href],[data-edit],[data-pick],[data-restore],[data-delnote],#add,#addExp,#addFixedItem,#clearSel,#costPdf,#costXlsx,#dashBackup,#dashRestore,#dashSheetPdf,#dashSheetXlsx,#salesSheetPdf,#salesSheetXlsx,#rawSheetPdf,#rawSheetXlsx,#more,#backStmt,#backStmtFix,#fixQty,#addNote,#editMeta,#wipe,#expXlsx,#hdrXlsx,#expJson,#impXlsx,#impJson,#lockMonth,#unlockMonth,#dlMonth,#dlMonthSaved,#dlMonthPdf,#dlExtMonthPdf,#addWorker,#editWorker,#addAdv,#addExtra,#addDisc,#addRaise,#backLabor,#editCarried,#editFixedCap,#ymEdit,#dlYear,#dlYearPdf,#dlWages,#dlWagesPdf,#dlWorker,#dlWorkerPdf,#dlWorkerSheet,#dlWorkerSheetPdf,#dlAllSheetsPdf,#dlToday,#dlTodayPdf,#rcPdfAll,#rcPdfMonth,#rcAdd,#rcBack,#rcOpenCat,[data-rcopen],#bkCopy,#bkDownload,#bkRestore,#bkPickFile,#stmtPdf,#stmtXlsx,#truckAllPdf,#truckAllXlsx,#expStmtPdf,#expStmtXlsx,[data-preset],[data-group],[data-unit],[data-dayact],#addOt,#addWNote,#addTruckPay,#addTruckAdd,#addExtPay,[data-rcup],[data-rcdown],[data-rcrot],[data-rcdel],[data-day],[data-worker],[data-editworker],[data-salmode],[data-linklabor],[data-deladv],[data-advedit],[data-src],[data-wk],[data-sup2],[data-cust],[data-ptab],[data-editxpay],[data-opt],[data-logo],[data-kind],[data-sup],[data-tap],[data-adv],[data-delwnote],[data-editnote],[data-editwnote],[data-wage],#wagePdf,#wageXlsx,#wageMonth') : null;
     if (!el) return;
     if (el.hasAttribute('data-href')) { go(el.getAttribute('data-href').replace('#/', '')); return; }
     if (el.hasAttribute('data-sup')) { ui.sup = el.getAttribute('data-sup'); ui.show = 60; render(); return; }
@@ -7135,6 +7137,7 @@ nav.tabs a svg{width:21px;height:21px}
     }
     if (el.id === 'dlMonth') { exportMonthStyled(ui.month || monthOf(todayISO())); return; }
     if (el.id === 'dlMonthPdf') { exportMonthPdf(ui.month || monthOf(todayISO())); return; }
+    if (el.id === 'dlExtMonthPdf') { exportExtMonthPdf(ui.month || monthOf(todayISO())); return; }
     if (el.id === 'dlMonthSaved') {
       var ms = ui.month || monthOf(todayISO());
       if (S.reports && S.reports[ms]) exportMonthStyled(ms, S.reports[ms]);
@@ -8142,66 +8145,144 @@ nav.tabs a svg{width:21px;height:21px}
     });
   }
 
-  function reportHtml(month, snap) {
-    var src = snap || { sales: S.sales, raw: S.raw, expenses: S.expenses, workers: S.workers, labor: S.labor, advances: S.advances, workerExtras: S.workerExtras };
-    var mS = (src.sales || []).filter(function (r) { return monthOf(r.date) === month; }).sort(function (x, y) { return String(x.date).localeCompare(String(y.date)); });
-    var mR = (src.raw || []).filter(function (r) { return monthOf(r.date) === month; }).sort(function (x, y) { return String(x.date).localeCompare(String(y.date)); });
-    var mE = (src.expenses || []).filter(function (r) { return monthOf(r.date) === month; }).sort(function (x, y) { return String(x.date).localeCompare(String(y.date)); });
-    var salesTot = 0, collectTot = 0, freiTot = 0, rawTot = 0, expTot = 0, wageTot = 0;
-    mS.forEach(function (r) { salesTot += B.c(B.saleTotal(r)); collectTot += B.c(r.paid); freiTot += B.c(r.freight); });
-    mR.forEach(function (r) { rawTot += B.c(B.rawTotal(r)); });
-    mE.forEach(function (r) { expTot += B.c(r.amount); });
-    var wages = (src.workers || []).filter(function (w) {
-      return (src.labor || []).some(function (r) { return r.worker === w.id && monthOf(r.date) === month; });
-    }).map(function (w) {
-      var lm = B.laborMonth({ meta: S.meta, labor: src.labor || [], advances: src.advances || [], workerExtras: src.workerExtras || [] }, w, month);
-      wageTot += B.c(lm.remaining);
-      return { w: w, lm: lm };
+  function repTbl(headers, rows) {
+    return '<table style="width:100%;border-collapse:collapse;font-size:10px;direction:rtl">' +
+      '<thead><tr>' + headers.map(function (x) { return '<th style="border-bottom:1px solid #CFDED8;padding:3px 2px;font-size:9.5px;color:#0E3B32;background:#EAF4F0;white-space:nowrap;text-align:center">' + x + '</th>'; }).join('') + '</tr></thead>' +
+      '<tbody>' + rows.join('') + '</tbody></table>';
+  }
+  function repTwo(headers, rows, minRows) {
+    if (!rows.length) return '<div style="font-size:11px;color:#8A9994;padding:4px 2px">مفيش حركات في الشهر ده.</div>';
+    if (rows.length < (minRows || 18)) return repTbl(headers, rows);
+    var half = Math.ceil(rows.length / 2);
+    return '<table style="width:100%;border-collapse:collapse;direction:rtl"><tr>' +
+      '<td style="width:50%;vertical-align:top;padding:0 3px">' + repTbl(headers, rows.slice(0, half)) + '</td>' +
+      '<td style="width:50%;vertical-align:top;padding:0 3px">' + repTbl(headers, rows.slice(half)) + '</td></tr></table>';
+  }
+  function repCell(v, num) {
+    return '<td style="border-bottom:1px solid #F0F5F3;padding:2.5px 2px;' + (num ? 'direction:ltr;text-align:left;font-variant-numeric:tabular-nums;white-space:nowrap;' : '') + '">' + v + '</td>';
+  }
+  // ملخص في جدول واحد: كل رقم جنب اسمه في نفس السطر — مفيش إزاحة
+  function repSummary(rows) {
+    var h = '<table style="width:100%;border-collapse:collapse;font-size:12.5px;direction:rtl;margin:0 0 6px">';
+    rows.forEach(function (r) {
+      var strong = r[2] ? 'background:#F6EFD8;font-weight:800' : '';
+      h += '<tr style="' + strong + '">' +
+        '<td style="width:62%;padding:6px 10px;border:1px solid #DEE8E4;text-align:right">' + r[0] + '</td>' +
+        '<td style="width:38%;padding:6px 10px;border:1px solid #DEE8E4;text-align:left;direction:ltr;font-variant-numeric:tabular-nums;font-weight:800">' + r[1] + '</td></tr>';
     });
-    var net = B.c(B.money(salesTot)) - B.c(B.money(expTot)) - B.c(B.money(rawTot)) - B.c(B.money(freiTot)) - B.c(B.money(wageTot));
+    h += '</table>';
+    return h;
+  }
+  function repHead(month, title) {
     var h = '<div style="font-family:Cairo,sans-serif;direction:rtl;background:#fff;padding:18px;width:760px;color:#0e1b1a">';
-    h += '<div style="font-size:12.5px;color:#6E7A74">' + esc(S.meta.factory) + '</div>';
-    if (S.meta.address) h += '<div style="font-size:11px;color:#6E7A74">' + esc(S.meta.address) + '</div>';
+    h += '<div style="font-size:15px;font-weight:800;color:#0E3B32">' + esc(S.meta.factory || '') + '</div>';
+    if (S.meta.address) h += '<div style="font-size:10.5px;color:#6E7A74;margin-top:1px">' + esc(S.meta.address) + '</div>';
     var ow = ownerInfo();
     if (ow.name || ow.phone) {
-      h += '<h2 style="margin:0 0 2px;font-size:20px">' + esc(ow.name) + '</h2>';
-      h += '<div style="font-size:13px;font-weight:700;color:#0E3B32">' + esc(ow.phone) + '</div>';
+      h += '<div style="font-size:12.5px;font-weight:700;color:#0E3B32;margin-top:3px">' + esc(ow.name) + (ow.phone ? ' — ' + esc(ow.phone) : '') + '</div>';
       h += adminBox();
     }
-    h += '<div style="font-size:12px;color:#5c6f6c;margin:6px 0 12px">تقرير شهر ' + month + ' · ' + d2s(monthEnd(month)) + '</div>';
-    h += '<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:14px"><tbody>' +
-      '<tr><td>أجمالي المبيعات</td><td style="text-align:left"><b>' + fmt(B.money(salesTot)) + '</b></td>' +
-      '<td>أجمالي المصروفات</td><td style="text-align:left"><b>' + fmt(B.money(expTot)) + '</b></td></tr>' +
-      '<tr><td>أجمالي الخامة</td><td style="text-align:left"><b>' + fmt(B.money(rawTot)) + '</b></td>' +
-      '<td>النولون</td><td style="text-align:left"><b>' + fmt(B.money(freiTot)) + '</b></td></tr>' +
-      '<tr><td>الأجور</td><td style="text-align:left"><b>' + fmt(B.money(wageTot)) + '</b></td>' +
-      '<td>الصافي</td><td style="text-align:left"><b>' + fmt(B.money(net)) + '</b></td></tr></tbody></table>';
-    h += '<h3 style="font-size:15px;margin:10px 0 6px">المبيعات</h3>';
-    h += '<table style="width:100%;border-collapse:collapse;font-size:11.5px"><thead><tr style="background:#e6f4f2">' +
-      '<th>اليوم</th><th>العميل</th><th>مورد</th><th>البرانيك</th><th>العدد</th><th>سعر الوحده</th><th>التكلفه</th><th>تحصيل</th><th>المتبقي</th><th>نولون</th></tr></thead><tbody>';
-    mS.forEach(function (r) {
-      h += '<tr><td>' + d2s(r.date) + '</td><td>' + esc(r.customer) + '</td><td>' + esc(r.supplier) + '</td><td>' + esc(r.roll) + '</td><td>' + fmtNum(r.count) +
-        '</td><td>' + fmtNum(r.unitPrice, 2) + '</td><td>' + fmt(B.saleTotal(r)) + '</td><td>' + fmt(B.num(r.paid)) + '</td><td>' + fmt(B.saleRemaining(r)) + '</td><td>' + fmt(B.num(r.freight)) + '</td></tr>';
+    h += '<div style="font-size:8px;color:#9AA8A3;margin-top:2px">' + esc(verLabel()) + ' \u00b7 build ' + esc(String(window.BARANIK_BUILD || '')) + '</div>';
+    h += '<div style="font-size:12px;color:#5c6f6c;margin:6px 0 10px">' + esc(title) + ' \u00b7 ' + esc(d2s(monthEnd(month))) + '</div>';
+    return h;
+  }
+  function repSec(t) { return '<h3 style="font-size:14px;margin:12px 0 5px;color:#0E3B32">' + t + '</h3>'; }
+  function reportHtml(month, snap) {
+    var src = snap || { sales: S.sales, raw: S.raw, expenses: S.expenses, workers: S.workers, labor: S.labor, advances: S.advances, workerExtras: S.workerExtras };
+    var inM = function (r) { return monthOf(r.date) === month; };
+    var supOf = function (r) { return String((r && r.supplier) || '').trim(); };
+    // تقرير المصنع = شغل المصنع بس. الخارجي ليه تقريره لوحده.
+    var mS = (src.sales || []).filter(function (r) { return inM(r) && supOf(r) !== 'خارجي' && supOf(r) !== 'تنزيل' && supOf(r) !== 'تصفيه'; })
+      .sort(function (x, y) { return String(x.date).localeCompare(String(y.date)); });
+    var mR = (src.raw || []).filter(inM).sort(function (x, y) { return String(x.date).localeCompare(String(y.date)); });
+    var mE = (src.expenses || []).filter(inM).sort(function (x, y) { return String(x.date).localeCompare(String(y.date)); });
+    var salesTot = 0, collectTot = 0, freiTot = 0, rawTot = 0, expVar = 0, wageTot = 0, advTot = 0;
+    mS.forEach(function (r) { salesTot += B.c(B.saleTotal(r)); collectTot += B.c(r.paid); freiTot += B.c(r.freight); });
+    mR.forEach(function (r) { rawTot += B.c(B.rawTotal(r)); });
+    mE.forEach(function (r) { expVar += B.c(r.amount); });
+    var fixedT = B.c(fixedTotal(month));
+    // كل عامل ليه راتب بيدخل — حتى لو مالوش سجل حضور الشهر (غياب صفر)
+    var wages = (src.workers || []).filter(function (w) {
+      if (B.num(w.salary) > 0) return true;
+      return (src.labor || []).some(function (r) { return r.worker === w.id && monthOf(r.date) === month; }) ||
+        (src.advances || []).some(function (a) { return a.worker === w.id && monthOf(a.date) === month; });
+    }).map(function (w) {
+      var lm = B.laborMonth({ meta: S.meta, labor: src.labor || [], advances: src.advances || [], workerExtras: src.workerExtras || [] }, w, month);
+      // بند الأجور = صافي الراتب بعد الغياب (من غير خصم السلفيات — السلف بتتخصم من العامل في عمود المتبقي بس)
+      wageTot += B.c(lm.salary) - B.c(lm.absentCost) + B.c(lm.bonus) - B.c(lm.discount) + B.c(lm.halfPay) + B.c(lm.otPay);
+      advTot += B.c(lm.advances);
+      return { w: w, lm: lm };
     });
-    h += '</tbody></table>';
-    h += '<h3 style="font-size:15px;margin:12px 0 6px">المصروفات</h3>';
-    h += '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#e6f4f2"><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>ملاحظات</th></tr></thead><tbody>';
-    mE.forEach(function (r) { h += '<tr><td>' + d2s(r.date) + '</td><td>' + esc(r.type) + '</td><td>' + fmt(r.amount) + '</td><td>' + esc(r.note || '') + '</td></tr>'; });
-    h += '</tbody></table>';
-    h += '<h3 style="font-size:15px;margin:12px 0 6px">الخامة</h3>';
-    h += '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#e6f4f2"><th>التاريخ</th><th>المورد</th><th>الكمية</th><th>سعر ك</th><th>سعر الكمية</th></tr></thead><tbody>';
-    mR.forEach(function (r) { h += '<tr><td>' + d2s(r.date) + '</td><td>' + esc(r.supplier) + '</td><td>' + fmtNum(r.weight) + '</td><td>' + fmtNum(r.pricePerKg, 2) + '</td><td>' + fmt(B.rawTotal(r)) + '</td></tr>'; });
-    h += '</tbody></table>';
-    h += '<h3 style="font-size:15px;margin:12px 0 6px">الأجور</h3>';
-    h += '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#e6f4f2"><th>الاسم</th><th>الراتب</th><th>أجر يومي</th><th>غياب</th><th>أج غياب</th><th>إضافات</th><th>خصومات</th><th>سلفيات</th><th>متبقي</th></tr></thead><tbody>';
-    wages.forEach(function (x) {
-      var fixedW = x.lm.type === 'fixed';
-      h += '<tr><td>' + esc(x.w.name) + (fixedW ? ' (ثابت)' : '') + '</td><td>' + fmt(x.lm.salary) + '</td>' +
-        '<td>' + (fixedW ? '—' : fmtNum(x.lm.dayRate, 2)) + '</td><td>' + (fixedW ? '—' : x.lm.absent) + '</td>' +
-        '<td>' + (fixedW ? '—' : fmt(x.lm.absentCost)) + '</td><td>' + fmt(x.lm.bonus) + '</td><td>' + fmt(x.lm.discount) + '</td>' +
-        '<td>' + fmt(x.lm.advances) + '</td><td>' + fmt(x.lm.remaining) + '</td></tr>';
+    var net = B.c(B.money(salesTot)) - B.c(B.money(expVar)) - B.c(B.money(fixedT)) - B.c(B.money(rawTot)) - B.c(B.money(freiTot)) - B.c(B.money(wageTot));
+    var h = repHead(month, 'تقرير شهر ' + month);
+    var sum = [['إجمالي المبيعات (مصنع)', fmt(B.money(salesTot))], ['التحصيل', fmt(B.money(collectTot))], ['النولون', fmt(B.money(freiTot))],
+      ['إجمالي الخامة', fmt(B.money(rawTot))], ['المصروفات المتغيرة', fmt(B.money(expVar))]];
+    if (fixedT) sum.push(['المصروفات الثابتة', fmt(B.money(fixedT))]);
+    sum.push(['إجمالي المصروفات', fmt(B.money(B.c(B.money(expVar)) + fixedT))], ['الأجور', fmt(B.money(wageTot))], ['صافي المصنع', fmt(B.money(net)), true]);
+    h += repSummary(sum);
+    h += '<div style="font-size:10.5px;color:#8A6A12;background:#FBF6E6;border-radius:8px;padding:6px 9px;margin:6px 0 2px">الشغل الخارجي مش داخل في التقرير ده — ليه تقرير لوحده من شاشة التقرير.</div>';
+    h += repSec('المبيعات (' + mS.length + ' حركة)');
+    h += repTwo(['اليوم', 'العميل', 'البرانيك', 'العدد', 'سعر الوحدة', 'التكلفة', 'التحصيل', 'المتبقي', 'نولون'],
+      mS.map(function (r) {
+        return '<tr>' + repCell(d2s(r.date)) + repCell(esc(r.customer)) + repCell(esc(r.roll)) + repCell(fmtNum(r.count), 1) + repCell(fmtNum(r.unitPrice, 2), 1) +
+          repCell(fmt(B.saleTotal(r)), 1) + repCell(fmt(B.num(r.paid)), 1) + repCell(fmt(B.saleRemaining(r)), 1) + repCell(fmt(B.num(r.freight)), 1) + '</tr>';
+      }), 24);
+    var expRows = mE.map(function (r) {
+      return '<tr>' + repCell(d2s(r.date)) + repCell(esc(r.type)) + repCell(fmt(r.amount), 1) + repCell(esc(r.note || '')) + '</tr>';
     });
-    h += '</tbody></table></div>';
+    (S.meta.fixedItems || []).forEach(function (it) {
+      var amt = fixedAmount(month, it);
+      if (B.c(amt)) expRows.push('<tr>' + repCell(d2s(monthEnd(month))) + repCell('ثابت: ' + esc(String(it))) + repCell(fmt(amt), 1) + repCell('') + '</tr>');
+    });
+    h += repSec('المصروفات (' + expRows.length + ' بند)');
+    h += repTwo(['التاريخ', 'النوع', 'المبلغ', 'ملاحظات'], expRows, 20);
+    h += repSec('الخامة (' + mR.length + ' حركة)');
+    h += repTwo(['التاريخ', 'المورد', 'الكمية', 'سعر ك', 'الإجمالي'],
+      mR.map(function (r) { return '<tr>' + repCell(d2s(r.date)) + repCell(esc(r.supplier)) + repCell(fmtNum(r.weight), 1) + repCell(fmtNum(r.pricePerKg, 2), 1) + repCell(fmt(B.rawTotal(r)), 1) + '</tr>'; }), 20);
+    h += repSec('الأجور (' + wages.length + ' عامل)');
+    h += repTbl(['الاسم', 'الراتب', 'أجر يومي', 'غياب', 'أجر غياب', 'إضافات', 'خصومات', 'سلفيات', 'متبقي'],
+      wages.map(function (x) {
+        var fx = x.lm.type === 'fixed';
+        return '<tr>' + repCell(esc(x.w.name) + (fx ? ' (ثابت)' : '')) + repCell(fmt(x.lm.salary), 1) +
+          repCell(fx ? '—' : fmtNum(x.lm.dayRate, 2), 1) + repCell(fx ? '—' : String(x.lm.absent), 1) +
+          repCell(fx ? '—' : fmt(x.lm.absentCost), 1) + repCell(fmt(x.lm.bonus), 1) + repCell(fmt(x.lm.discount), 1) +
+          repCell(fmt(x.lm.advances), 1) + repCell(fmt(x.lm.remaining), 1) + '</tr>';
+      }));
+    if (B.c(B.money(advTot))) h += '<div style="font-size:10.5px;color:#8A6A12;background:#FBF6E6;border-radius:8px;padding:6px 9px;margin:6px 0 0">السلفيات ' + fmt(B.money(advTot)) + ' متخصومة من العمال في عمود «متبقي» — ومش داخلة في بند الأجور. بند الأجور = الراتب ناقص الغياب.</div>';
+    h += '</div>';
+    return h;
+  }
+  function extReportHtml(month) {
+    var rows = extRowsAll().filter(function (r) { return monthOf(r.date) === month; })
+      .sort(function (x, y) { return String(x.date).localeCompare(String(y.date)); });
+    var sell = 0, cost = 0, frei = 0, prof = 0, paidParty = 0, paidCust = 0;
+    rows.forEach(function (r) {
+      sell += B.c(B.extSell(r)); cost += B.c(B.extTotal(r)); frei += B.c(r.freight);
+      prof += B.c(B.extProfit(r)); paidParty += B.c(B.extPaidParty(r)); paidCust += B.c(r.paidFromCustomer);
+    });
+    var paysM = 0;
+    (S.extPay || []).forEach(function (p) { if (monthOf(p.date) === month) paysM += B.c(p.amount); });
+    var h = repHead(month, 'تقرير الخارجي — شهر ' + month);
+    h += repSummary([
+      ['إجمالي البيع للعملاء', fmt(B.money(sell))], ['تكلفة الشراء من الجهات', fmt(B.money(cost))],
+      ['النولون', fmt(B.money(frei))], ['ربح الخارجي', fmt(B.money(B.c(B.money(prof)) - B.c(B.money(frei)))), true],
+      ['محصّل من العملاء', fmt(B.money(paidCust))], ['متبقي على العملاء', fmt(B.money(B.c(B.money(sell)) - B.c(B.money(paidCust))))],
+      ['مدفوع للجهات', fmt(B.money(B.c(B.money(paidParty)) + B.c(B.money(paysM))))], ['مستحق للجهات', fmt(B.money(B.c(B.money(cost)) - B.c(B.money(paidParty)) - B.c(B.money(paysM))))],
+      ['عدد الحركات', String(rows.length)]
+    ]);
+    h += '<div style="font-size:10.5px;color:#6E7A74;background:#EEF6F3;border-radius:8px;padding:6px 9px;margin:6px 0 2px">ربح الخارجي = البيع − (العدد × سعر البرنيكة من المورد) − النولون. الأرقام دي مش داخلة في تقرير المصنع.</div>';
+    h += repSec('حركات الخارجي');
+    h += repTwo(['التاريخ', 'الجهة', 'العميل', 'البرانيك', 'العدد', 'سعر الشراء', 'سعر البيع', 'التكلفة', 'البيع', 'الربح', 'نولون'],
+      rows.map(function (r) {
+        return '<tr>' + repCell(d2s(r.date)) + repCell(esc(r.person)) + repCell(esc(r.customer)) + repCell(esc(r.roll)) +
+          repCell(fmtNum(r.count), 1) + repCell(fmtNum(B.num(r.buyPrice), 2), 1) + repCell(fmtNum(r.sellPrice, 2), 1) +
+          repCell(fmt(B.extTotal(r)), 1) + repCell(fmt(B.extSell(r)), 1) + repCell(fmt(B.extProfit(r)), 1) + repCell(fmt(B.num(r.freight)), 1) + '</tr>';
+      }), 24);
+    var payRows = (S.extPay || []).filter(function (p) { return monthOf(p.date) === month; }).sort(function (x, y) { return String(x.date).localeCompare(String(y.date)); });
+    h += repSec('الدفعات للجهات الخارجية (' + payRows.length + ')');
+    h += repTwo(['التاريخ', 'الجهة', 'المبلغ', 'بيان'],
+      payRows.map(function (p) { return '<tr>' + repCell(d2s(p.date)) + repCell(esc(p.person)) + repCell(fmt(p.amount), 1) + repCell(esc(p.note || '')) + '</tr>'; }), 20);
+    h += '</div>';
     return h;
   }
   /* ---------- تقرير الأجور بنفس شكل شيت الأجور ---------- */
@@ -8798,6 +8879,42 @@ nav.tabs a svg{width:21px;height:21px}
         remaining -= (ph - 24);
       }
       savePdf(pdf, exportName('تقرير شهر ' + month, '.pdf'));
+      document.body.removeChild(holder);
+    }).catch(function (e) {
+      document.body.removeChild(holder);
+      alert('مش قادر أعمل PDF: ' + e.message);
+    });
+  }
+
+  function exportExtMonthPdf(month) {
+    if (!window.html2canvas || !window.jspdf) { alert('مكتبة الـPDF مش محمّلة. اقفل التطبيق وافتحه تاني.'); return; }
+    var holder = document.createElement('div');
+    holder.style.position = 'fixed';
+    holder.style.top = '0';
+    holder.style.left = '-10000px';
+    holder.innerHTML = extReportHtml(month);
+    document.body.appendChild(holder);
+    var node = holder.firstChild;
+    var fullW = Math.max(node.scrollWidth || 0, node.offsetWidth || 0, 744);
+    html2canvas(node, { scale: 2, backgroundColor: '#ffffff', width: fullW, windowWidth: fullW + 24, x: 0, scrollX: 0 }).then(function (canvas) {
+      var jsPDF = window.jspdf.jsPDF;
+      var pdf = new jsPDF({ orientation: 'p', unit: 'pt', format: 'a4' });
+      var pw = pdf.internal.pageSize.getWidth();
+      var ph = pdf.internal.pageSize.getHeight();
+      var imgW = pw - 24;
+      var imgH = canvas.height * imgW / canvas.width;
+      var img = canvas.toDataURL('image/jpeg', 0.92);
+      var y = 12;
+      var remaining = imgH;
+      pdf.addImage(img, 'JPEG', 12, y, imgW, imgH);
+      remaining -= (ph - 24);
+      while (remaining > 0) {
+        pdf.addPage();
+        y = 12 - (imgH - remaining);
+        pdf.addImage(img, 'JPEG', 12, y, imgW, imgH);
+        remaining -= (ph - 24);
+      }
+      savePdf(pdf, exportName('تقرير الخارجي شهر ' + month, '.pdf'));
       document.body.removeChild(holder);
     }).catch(function (e) {
       document.body.removeChild(holder);
@@ -9992,8 +10109,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='257';
-window.BARANIK_VER=25;;
+window.BARANIK_BUILD='258';
+window.BARANIK_VER=26;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
