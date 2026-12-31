@@ -8626,7 +8626,8 @@ nav.tabs a svg{width:21px;height:21px}
   function exportWorkerPdf(month) {
     var w = workerById(ui.laborWorker);
     if (!w) { alert('اختار العامل الأول'); return; }
-    pdfFromHtmlString(workerStatementHtml(w, month), 'كشف-عامل-' + w.name + '-' + month + '.pdf', { fitOne: true });
+    // كشف العامل الواحد: صفحة كاملة لوحده بنفس شكل كشف الحضور
+    pdfFromHtmlString(workerFullHtml(w, month), 'كشف-عامل-' + w.name + '-' + month + '.pdf', { fitOne: true });
   }
   /* ---------- كشف العامل بشكل شيت الورق ---------- */
   function monthLabel(m) {
@@ -8790,11 +8791,11 @@ nav.tabs a svg{width:21px;height:21px}
   function workerFullHtml(w, m) {
     var d = workerSheetRows(w, m);
     var lm = d.lm;
-    var cell = 'border:1px solid #cfdcd8;padding:2px 4px';
-    var h = '<div style="font-family:Cairo,sans-serif;direction:rtl;background:#fff;padding:10px 12px;width:740px;color:#0e1b1a">';
+    var cell = 'border:1px solid #cfdcd8;padding:1px 3px';
+    var h = '<div style="font-family:Cairo,sans-serif;direction:rtl;background:#fff;padding:6px 8px;width:740px;color:#0e1b1a">';
     h += docHead();
-    h += '<div style="font-size:12.5px;font-weight:800;color:#0E3B32;margin:8px 0 2px">كشف حساب عامل — ' + esc(w.name) + ' · شهر ' + monthLabel(m) + '</div>';
-    h += '<div style="font-size:9px;color:#6E7A74;margin-bottom:6px">' + nowLine() + '</div>';
+    h += '<div style="font-size:12px;font-weight:800;color:#0E3B32;margin:4px 0 1px">كشف حساب عامل — ' + esc(w.name) + ' · شهر ' + monthLabel(m) + '</div>';
+    h += '<div style="font-size:8.5px;color:#6E7A74;margin-bottom:3px">' + nowLine() + '</div>';
     var sums = [
       ['الراتب', fmt(lm.salary)],
       ['أجر يومي', B.workerType(w) === 'fixed' ? '—' : fmtNum(lm.dayRate, 2)],
@@ -8809,7 +8810,7 @@ nav.tabs a svg{width:21px;height:21px}
       ['السلف', fmt(lm.advances)],
       ['صافي الراتب', fmt(lm.remaining)]
     ];
-    h += '<table style="width:100%;border-collapse:collapse;font-size:8.6px;margin-bottom:6px"><tbody>';
+    h += '<table style="width:100%;border-collapse:collapse;font-size:8.4px;margin-bottom:4px"><tbody>';
     for (var i = 0; i < sums.length; i += 4) {
       h += '<tr>';
       for (var j = i; j < Math.min(i + 4, sums.length); j++) {
@@ -8818,7 +8819,7 @@ nav.tabs a svg{width:21px;height:21px}
       h += '</tr>';
     }
     h += '</tbody></table>';
-    h += '<div style="font-size:9px;font-weight:700;color:#0E3B32;margin:2px 0 3px">سجل الحضور — ' + monthLabel(m) + '</div>';
+    h += '<div style="font-size:9px;font-weight:700;color:#0E3B32;margin:1px 0 2px">سجل الحضور — ' + monthLabel(m) + '</div>';
     // عمودين جنب بعض عشان الشهر كله يدخل في صفحة واحدة
     var half = Math.ceil(d.rows.length / 2);
     var parts = [d.rows.slice(0, half), d.rows.slice(half)];
@@ -8828,9 +8829,10 @@ nav.tabs a svg{width:21px;height:21px}
         ['اليوم', 'الحالة', 'إضافي', 'سلف', 'ملاحظة'].map(function (t) { return '<th style="' + cell + ';font-size:7px">' + t + '</th>'; }).join('') +
         '</tr></thead><tbody>';
       part.forEach(function (r) {
-        var bg = r.friday ? 'background:#FBF3DA' : '';
+        // اللون بقى في المربع نفسه (باج) — مفيش خلفية صف تانية تتداخل معاه
+        var bg = '';
         h += '<tr style="' + bg + '"><td style="' + cell + ';font-weight:700">' + r.day + ' ' + r.weekday + '</td>' +
-          '<td style="' + cell + '">' + (r.status || '—') + '</td>' +
+          '<td style="' + cell + '">' + attBadge(r.status, r.fridayDay) + '</td>' +
           '<td style="' + cell + '">' + (r.hours ? fmtNum(r.hours) : '') + '</td>' +
           '<td style="' + cell + '">' + (r.advance ? fmtNum(r.advance) : '') + '</td>' +
           '<td style="' + cell + ';text-align:right;font-size:6.5px">' + esc(r.note || '') + '</td></tr>';
@@ -8851,15 +8853,24 @@ nav.tabs a svg{width:21px;height:21px}
     var pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
     var imgW = pw - 24, maxH = ph - 24;
     var i = 0, first = true, failed = [];
+    var pageUsed = 0;
     function addCanvas(canvas) {
       var img = canvas.toDataURL('image/jpeg', 0.9);
       var imgH = canvas.height * imgW / canvas.width;
+      if (imgH <= maxH) {
+        // كشوف قصيرة: بنحط أكتر من كشف في نفس الصفحة بدل ما نسيب نصها فاضي
+        if (first || (pageUsed + imgH) > maxH) { if (!first) pdf.addPage(); first = false; pageUsed = 0; }
+        pdf.addImage(img, 'JPEG', 12, 12 + pageUsed, imgW, imgH);
+        pageUsed += imgH + 10;
+        return;
+      }
       if (!first) pdf.addPage();
       first = false;
-      if (imgH <= maxH) { pdf.addImage(img, 'JPEG', 12, 12, imgW, imgH); return; }
+      pageUsed = 0;
       if (imgH / maxH <= 2.4) {
         var sc = maxH / imgH, w2 = imgW * sc;
         pdf.addImage(img, 'JPEG', 12 + (imgW - w2) / 2, 12, w2, maxH);
+        pageUsed = maxH;
         return;
       }
       var remaining = imgH, y = 12;
@@ -10170,8 +10181,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='267';
-window.BARANIK_VER=35;;
+window.BARANIK_BUILD='268';
+window.BARANIK_VER=36;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
