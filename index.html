@@ -8230,16 +8230,20 @@ nav.tabs a svg{width:21px;height:21px}
     if (fixedT) sum.push(['المصروفات الثابتة', fmt(B.money(fixedT))]);
     sum.push(['إجمالي المصروفات', fmt(B.money(B.c(B.money(expVar)) + fixedT))], ['الأجور', fmt(B.money(wageTot))], ['صافي المصنع', fmt(B.money(net)), true]);
     h1 += repSummary(sum);
-    h1 += '<div style="font-size:10.5px;color:#8A6A12;background:#FBF6E6;border-radius:8px;padding:6px 9px;margin:6px 0 2px">الشغل الخارجي مش داخل في التقرير ده — ليه تقرير لوحده من شاشة التقرير.</div>';
     h1 += '</div>';
     blocks.push(h1);
     // 2) صفحة المبيعات — بعرض الورق كله
+    var sCnt = 0, sPaid = 0, sRem = 0;
+    var sRows = mS.map(function (r) {
+      sCnt += B.num(r.count); sPaid += B.c(r.paid); sRem += B.c(B.saleRemaining(r));
+      return '<tr>' + repCell(d2s(r.date)) + repCell(esc(r.customer)) + repCell(esc(r.roll)) + repCell(fmtNum(r.count), 1) + repCell(fmtNum(r.unitPrice, 2), 1) +
+        repCell(fmt(B.saleTotal(r)), 1) + repCell(fmt(B.num(r.paid)), 1) + repCell(fmt(B.saleRemaining(r)), 1) + repCell(fmt(B.num(r.freight)), 1) + '</tr>';
+    });
+    if (sRows.length) sRows.push('<tr style="background:#EAF4F0;font-weight:800">' + repCell('الإجمالي') + repCell('') + repCell('') +
+      repCell(fmtNum(sCnt), 1) + repCell('') + repCell(fmt(B.money(salesTot)), 1) + repCell(fmt(B.money(sPaid)), 1) +
+      repCell(fmt(B.money(sRem)), 1) + repCell(fmt(B.money(freiTot)), 1) + '</tr>');
     blocks.push(repPageHead(month, 'المبيعات (' + mS.length + ' حركة)') +
-      repTbl(['اليوم', 'العميل', 'البرانيك', 'العدد', 'سعر الوحدة', 'التكلفة', 'التحصيل', 'المتبقي', 'نولون'],
-        mS.map(function (r) {
-          return '<tr>' + repCell(d2s(r.date)) + repCell(esc(r.customer)) + repCell(esc(r.roll)) + repCell(fmtNum(r.count), 1) + repCell(fmtNum(r.unitPrice, 2), 1) +
-            repCell(fmt(B.saleTotal(r)), 1) + repCell(fmt(B.num(r.paid)), 1) + repCell(fmt(B.saleRemaining(r)), 1) + repCell(fmt(B.num(r.freight)), 1) + '</tr>';
-        }), 11.5) + '</div>');
+      repTbl(['اليوم', 'العميل', 'البرانيك', 'العدد', 'سعر الوحدة', 'التكلفة', 'التحصيل', 'المتبقي', 'نولون'], sRows, 11.5) + '</div>');
     // 3) صفحة المصروفات
     var expRows = mE.map(function (r) {
       return '<tr>' + repCell(d2s(r.date)) + repCell(esc(r.type)) + repCell(fmt(r.amount), 1) + repCell(esc(r.note || '')) + '</tr>';
@@ -8248,12 +8252,20 @@ nav.tabs a svg{width:21px;height:21px}
       var amt = fixedAmount(month, it);
       if (B.c(amt)) expRows.push('<tr>' + repCell(d2s(monthEnd(month))) + repCell('ثابت: ' + esc(String(it))) + repCell(fmt(amt), 1) + repCell('') + '</tr>');
     });
+    if (expRows.length) expRows.push('<tr style="background:#EAF4F0;font-weight:800">' + repCell('الإجمالي') + repCell('') +
+      repCell(fmt(B.money(B.c(B.money(expVar)) + fixedT)), 1) + repCell('') + '</tr>');
     blocks.push(repPageHead(month, 'المصروفات (' + expRows.length + ' بند)') +
       repTbl(['التاريخ', 'النوع', 'المبلغ', 'ملاحظات'], expRows, 11.5) + '</div>');
     // 4) صفحة الخامة
+    var rW = 0;
+    var rRows = mR.map(function (r) {
+      rW += B.num(r.weight);
+      return '<tr>' + repCell(d2s(r.date)) + repCell(esc(r.supplier)) + repCell(fmtNum(r.weight), 1) + repCell(fmtNum(r.pricePerKg, 2), 1) + repCell(fmt(B.rawTotal(r)), 1) + '</tr>';
+    });
+    if (rRows.length) rRows.push('<tr style="background:#EAF4F0;font-weight:800">' + repCell('الإجمالي') + repCell('') +
+      repCell(fmtNum(rW), 1) + repCell('') + repCell(fmt(B.money(rawTot)), 1) + '</tr>');
     blocks.push(repPageHead(month, 'الخامة (' + mR.length + ' حركة)') +
-      repTbl(['التاريخ', 'المورد', 'الكمية', 'سعر ك', 'الإجمالي'],
-        mR.map(function (r) { return '<tr>' + repCell(d2s(r.date)) + repCell(esc(r.supplier)) + repCell(fmtNum(r.weight), 1) + repCell(fmtNum(r.pricePerKg, 2), 1) + repCell(fmt(B.rawTotal(r)), 1) + '</tr>'; }), 11.5) + '</div>');
+      repTbl(['التاريخ', 'المورد', 'الكمية', 'سعر ك', 'الإجمالي'], rRows, 11.5) + '</div>');
     // 5) صفحة المرتبات
     var wSal = 0, wAbs = 0, wAbsC = 0, wNetA = 0, wBon = 0, wDis = 0, wAdv = 0, wRem = 0;
     var wageRows = wages.map(function (x) {
@@ -10142,8 +10154,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='259';
-window.BARANIK_VER=27;;
+window.BARANIK_BUILD='260';
+window.BARANIK_VER=28;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
