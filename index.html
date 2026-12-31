@@ -4080,7 +4080,7 @@ nav.tabs a svg{width:21px;height:21px}
               var lbl = stt === 'present' ? 'حاضر' : stt === 'absent' ? 'غايب' : stt === 'half' ? 'نص يوم' : 'لسه';
               rowsH += '<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line-2)">' +
                 '<span style="flex:1;font-size:13px">' + d2s(dd) + '</span>' +
-                '<span style="font-size:12px;font-weight:700;color:' + col + '">' + lbl + '</span></div>';
+                '<span style="font-size:12px">' + attBadge(lbl === 'لسه' ? '' : lbl) + '</span></div>';
             }
             return '<div style="margin-top:10px"><div class="meta" style="margin-bottom:4px">سجل الحضور</div>' + rowsH + '</div>';
           })() +
@@ -8595,7 +8595,7 @@ nav.tabs a svg{width:21px;height:21px}
       h += '<table style="width:100%;border-collapse:collapse;font-size:11.5px"><thead><tr style="background:#e6f4f2"><th style="' + cell + '">التاريخ</th><th style="' + cell + '">اليوم</th><th style="' + cell + '">الحالة</th></tr></thead><tbody>';
       d.days.forEach(function (x) {
         h += '<tr><td style="' + cell + '">' + x.date + '</td><td style="' + cell + '">' + dayName(x.date) + '</td><td style="' + cell + '">' +
-          (x.status === 'present' ? 'حاضر' : x.status === 'absent' ? 'غائب' : x.status) + '</td></tr>';
+          attBadge(x.status === 'present' ? 'حاضر' : x.status === 'absent' ? 'غائب' : x.status) + '</td></tr>';
       });
       h += '</tbody></table>';
     }
@@ -8705,6 +8705,15 @@ nav.tabs a svg{width:21px;height:21px}
     saveWorkbook(wb, 'كشف-عامل-' + w.name + '-' + month + '.xlsx');
     S.meta.lastExport = todayISO(); save(); render();
   }
+  function attBadge(txt) {
+    var t = String(txt || '').trim();
+    var bg = '#F1F3F2', col = '#4A5A55';
+    if (t === 'حاضر') { bg = '#E7F5EC'; col = '#146B36'; }
+    else if (t === 'غائب' || t === 'غايب') { bg = '#FCEBEA'; col = '#A3201B'; }
+    else if (t === 'نص يوم') { bg = '#EAF1F7'; col = '#1F4E79'; }
+    if (!t) return '<span style="color:#9AA7A3">—</span>';
+    return '<span style="display:inline-block;padding:1px 9px;border-radius:9px;background:' + bg + ';color:' + col + ';font-weight:800">' + esc(t) + '</span>';
+  }
   function workerSheetHtml(w, m) {
     var d = workerSheetRows(w, m);
     var lm = d.lm;
@@ -8726,7 +8735,7 @@ nav.tabs a svg{width:21px;height:21px}
       var bg = r.friday ? 'background:#FBF3DA' : '';
       h += '<tr style="' + bg + '">' +
         '<td style="' + bd + ';font-weight:700">' + r.day + ' ' + r.weekday + (r.friday ? ' · إضافي' : '') + '</td>' +
-        '<td style="' + bd + '">' + r.status + '</td>' +
+        '<td style="' + bd + '">' + attBadge(r.status) + '</td>' +
         '<td style="' + bd + '">' + (r.advance ? fmt(r.advance) : '') + '</td>' +
         '<td style="' + bd + ';text-align:right">' + esc(r.note || '') + '</td></tr>';
     });
@@ -10153,8 +10162,8 @@ nav.tabs a svg{width:21px;height:21px}
 
 </script>
 <script>
-window.BARANIK_BUILD='262';
-window.BARANIK_VER=30;;
+window.BARANIK_BUILD='263';
+window.BARANIK_VER=31;;
 window.BARANIK_DATE='2026-12-21';
 try{window.baranikPaintUpd&&window.baranikPaintUpd();}catch(e){}
 window.baranikUpdate=function(){
